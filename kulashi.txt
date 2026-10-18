@@ -1,0 +1,553 @@
+# NVSHOP.LK (AMBALANGODA) — COMPLETE PROJECT TECHNICAL & ARCHITECTURAL GUIDE (A TO Z)
+
+---
+
+## TABLE OF CONTENTS
+1. [Section 1: Inventory of Available Project Materials](#section-1-inventory-of-available-project-materials)
+2. [Section 2: Explaining the Project from Absolute Zero](#section-2-explaining-the-project-from-absolute-zero)
+3. [Section 3: Complete Folder-by-Folder and File-by-File Guide](#section-3-complete-folder-by-folder-and-file-by-file-guide)
+4. [Section 4: Source Code Deep Dive & Implementation Logic](#section-4-source-code-deep-dive-implementation-logic)
+5. [Section 5: Complete System Architecture & Communication Flows](#section-5-complete-system-architecture-communication-flows)
+6. [Section 6: Complete Database Architecture (Supabase PostgreSQL)](#section-6-complete-database-architecture-supabase-postgresql)
+7. [Section 7: Major Features & End-to-End User Workflows](#section-7-major-features-end-to-end-user-workflows)
+8. [Section 8: Technologies, Libraries, and AI/ML Algorithms](#section-8-technologies-libraries-and-aiml-algorithms)
+9. [Section 9: Complete Setup, Execution, and Deployment Guide](#section-9-complete-setup-execution-and-deployment-guide)
+10. [Section 10: Security, Validation, Testing, and Error Handling](#section-10-security-validation-testing-and-error-handling)
+11. [Section 11: Strengths, Limitations, and Future Roadmap](#section-11-strengths-limitations-and-future-roadmap)
+12. [Section 12: Learning Guide & Examiner / Viva Voce Q&A](#section-12-learning-guide-examiner-viva-voce-qa)
+
+---
+
+# SECTION 1: INVENTORY OF AVAILABLE PROJECT MATERIALS
+
+This repository houses an enterprise-grade, full-stack e-commerce and retail operations management platform for **NVSHOP.LK**, Sri Lanka's premier authentic mobile accessories, Apple gear, and consumer tech store located in **Ambalangoda, Southern Province, Sri Lanka**.
+
+### 1. Backend Service (`/backend`)
+- **Framework & Runtime**: Java 17 / Java 21 Toolchain, Spring Boot v4.1.0 (with Spring Web, Spring Data JPA, Spring Security, Spring Mail, Hibernate ORM).
+- **Build Automation**: Gradle with Wrapper scripts (`gradlew`, `gradlew.bat`, `build.gradle`, `settings.gradle`).
+- **Database & Pooling**: HikariCP connection pooling configured with PostgreSQL JDBC driver connecting to a Supabase Cloud PostgreSQL cluster with `pgvector` extension enabled.
+- **AI RAG Pipeline**:
+  - **Vector Embeddings**: Google Gemini Embeddings API (`text-embedding-004` / `gemini-embedding-001`) generating 768-dimensional numerical vectors.
+  - **Conversational LLM**: Groq Cloud API (`qwen/qwen3.8-27b`) for sub-second customer support generation.
+  - **Deterministic Fallback**: Local rule-based context generator if external AI APIs are offline.
+- **External Gateways**:
+  - **SMS Gateway**: Live Sri Lanka telecom integration with Notify.lk (`https://app.notify.lk/api/v1/send`).
+  - **Email Service**: Spring Mail SMTP and Resend API.
+- **Application Configuration**: `backend/src/main/resources/application.properties` and `.env.example`.
+
+### 2. Customer Storefront Web App (`/frontend`)
+- **Framework & Build System**: React 18, Vite 8, JavaScript (ES6+ / JSX).
+- **Styling**: Tailwind CSS, Vanilla CSS micro-animations, glassmorphism, responsive mobile-first UI.
+- **State & Routing**: Zustand global store (`src/store.js`), React Router DOM (`react-router-dom` v6).
+- **Key Customer Modules**:
+  - Floating Live AI Support Specialist (`SupportBot.jsx`)
+  - Interactive 3D Audio & Tech Showcase Experience (`CategoryShowcaseExperience.jsx`)
+  - AI Device & Accessory Comparison Engine (`Comparison.jsx` & `ComparisonFloatingButton.jsx`)
+  - Automated Browser-side Commercial PDF Invoice Generator (`invoicePdf.js` using jsPDF)
+  - Real-time Order Tracker, Wishlist, Cart Drawer, and Customer Profile Manager.
+
+### 3. Workshop & Store Admin Portal (`/admin_frontend`)
+- **Framework & Build System**: React 18, Vite 8, Lucide React icons, Axios HTTP client.
+- **Key Administrative Modules**:
+  - Comprehensive store operations dashboard (`Admin.jsx`)
+  - Real-time Order Processing pipeline with Server-Sent Events (SSE)
+  - Inventory & Stock Threshold Management (`StockManagementTab.jsx`)
+  - Vendor & Supplier Directory (`SuppliersTab.jsx`)
+  - Store Settings & Ambalangoda Showroom Photo Manager (`ShopSettingsTab.jsx`)
+  - Homepage Hero Slider & Banner Customizer (`CustomizeHomeTab.jsx`)
+  - Verified Customer Review Moderation System (`ReviewsTab.jsx`).
+
+### 4. Cloud & Production Endpoints
+- **Database**: Supabase Cloud PostgreSQL (`aws-0-ap-northeast-2.pooler.supabase.com:5432/postgres?sslmode=require`).
+- **Production Backend**: Railway Cloud Container deployed at `https://2nd-year-software-project-production.up.railway.app/api`.
+
+---
+
+# SECTION 2: EXPLAINING THE PROJECT FROM ABSOLUTE ZERO
+
+### 1. What is NVSHOP.LK?
+**NVSHOP.LK** is a full-stack digital retail and inventory management platform built for a physical and online mobile accessories store headquartered at **185/1/2B New Road, Ambalangoda, Sri Lanka**.
+
+The store specializes in 100% authentic mobile accessories, Apple products, Anker power banks, UGREEN GaN fast chargers, Soundcore audio gear, and smartwatches.
+
+> **Sinhala Explanation (සිංහල සරල හැඳින්වීම)**:
+> මෙම ව්‍යාපෘතිය අම්බලන්ගොඩ (185/1/2B New Road, Ambalangoda) පිහිටි **NVSHOP.LK** ජංගම දුරකථන උපාංග (Mobile Accessories) සහ Apple/Anker/UGREEN තාක්ෂණික භාණ්ඩ අලෙවිසැල සඳහා නිර්මාණය කරන ලද සම්පූර්ණ E-Commerce සහ Shop Management පද්ධතියකි. පාරිභෝගිකයින්ට අන්තර්ජාලය හරහා Original භාණ්ඩ තෝරා ගැනීමට, AI මගින් තාක්ෂණික තොරතුරු සංසන්දනය කිරීමට, Chatbot මගින් Warranty සහ විස්තර විමසීමට හැකි අතර, අලෙවිසැල් කළමනාකාරිත්වයට (Admin) තොග (Stock), ඇණවුම් (Orders) සහ සැපයුම්කරුවන් (Suppliers) පාලනය කිරීමට පහසුකම් සලසයි.
+
+### 2. What real-world problem does it solve?
+In the Sri Lankan tech and mobile accessories retail market:
+1. **Proliferation of Counterfeits (Fake Products)**: Buyers struggle to verify authentic Apple adapters, Anker chargers, or genuine smartwatch brands. NVSHOP.LK provides verified warranty records (e.g. 18 Months on Anker, 1 Year AppleCare).
+2. **Customer Support Bottlenecks**: Customers constantly call or WhatsApp to ask: *"Is this charger compatible with iPhone 15?", "What is your delivery fee to Kandy?", "Do you support Koko 3-month installments?"* The AI RAG Support Bot answers these instantly 24/7.
+3. **Delayed Order Fulfillment & Stockouts**: Workshop and store staff often miscount fast-moving cables and power banks. The admin portal flags low stock in real time and streams new orders instantly via Server-Sent Events.
+4. **Transparency & Trust**: Features automated SMS alerts via Notify.lk and instant downloadable PDF commercial invoices.
+
+### 3. Physical Showroom & Business Details
+- **Physical Store**: 185/1/2B New Road, Ambalangoda (Postal Code: 80300), Sri Lanka.
+- **Showroom Experience**: Interactive VR Demo Lounge and live sound testing stations.
+- **Hotline & WhatsApp**: +94 77 123 4567 | Secondary Phone: +94 91 225 6789.
+- **Delivery Policy**: Islandwide 24–48 hour delivery via express courier (Free for orders over LKR 10,000; flat rate LKR 450; Cash on Delivery available).
+- **Payment Methods**: Visa, MasterCard, Amex, Koko 3-Month 0% Interest BNPL, Mintpay, Bank Transfer, and COD.
+
+---
+
+# SECTION 3: COMPLETE FOLDER-BY-FOLDER AND FILE-BY-FILE GUIDE
+
+```
+2nd-Year-Software-Project/
+├── kulashi.txt                         # This comprehensive project documentation guide
+├── backend/                            # Spring Boot Java 17 backend service
+│   ├── build.gradle                    # Gradle build definition & dependencies
+│   ├── gradlew / gradlew.bat           # Gradle wrappers for macOS/Linux and Windows
+│   ├── settings.gradle                 # Project naming configuration
+│   ├── db/
+│   │   └── supabase_schema_and_seed.sql # Supabase pgvector schema, triggers, and seed data
+│   └── src/main/
+│       ├── java/com/example/back_end/
+│       │   ├── BackEndApplication.java # Application bootstrap main class
+│       │   ├── config/
+│       │   │   ├── SecurityConfig.java     # BCrypt, CORS, stateless API security filter chain
+│       │   │   ├── DataInitializer.java   # Initial seed data for products and admin
+│       │   │   ├── RagDataInitializer.java# Sets up pgvector extension & seeds NVSHOP.LK knowledge chunks
+│       │   │   └── CacheConfig.java        # Spring Cache configuration
+│       │   ├── controller/
+│       │   │   ├── AuthController.java     # Customer registration, login, and OTP verification
+│       │   │   ├── AdminAuthController.java# Store admin authentication
+│       │   │   ├── ProductController.java  # Catalog retrieval and AI product comparison
+│       │   │   ├── OrderController.java    # Order checkout, history, and real-time SSE stream
+│       │   │   ├── ShopAiController.java   # Customer RAG support bot endpoint (/api/ai/ask)
+│       │   │   ├── AdminController.java    # Admin metrics, user management, and order status updates
+│       │   │   ├── SupplierController.java # Tech and hardware accessory supplier endpoints
+│       │   │   ├── ReviewController.java   # Customer ratings and review moderation
+│       │   │   ├── HomeConfigController.java# Hero banner slides and featured items
+│       │   │   └── HealthController.java   # Health check and diagnostic ping
+│       │   ├── dto/                        # Network Request and Response payload models
+│       │   ├── entity/                     # JPA Hibernate entities (Product, Order, User, ShopKnowledge, etc.)
+│       │   ├── repository/                 # Spring Data JPA interfaces with custom SQL queries
+│       │   └── service/
+│       │       ├── RagService.java         # RAG pipeline: Gemini embeddings, Supabase vector search, Groq LLM
+│       │       ├── OrderService.java       # Order transactions, stock decrement, and validations
+│       │       ├── OrderStreamService.java # Server-Sent Events (SSE) broadcast hub for live admin alerts
+│       │       ├── SmsService.java         # Notify.lk Sri Lanka SMS gateway HTTP client
+│       │       ├── MailService.java        # Transactional HTML email sender (SMTP/Resend)
+│       │       ├── ProductService.java     # Catalog business logic and filtering
+│       │       └── UserService.java        # Profile management and password hashing
+│       └── resources/
+│           └── application.properties      # DB connection, API keys, SMS, and SMTP config
+├── frontend/                               # Customer storefront web application
+│   ├── vite.config.js                      # Vite bundler configuration (Port 5173)
+│   ├── tailwind.config.js                  # Custom styling theme, palette, and typography
+│   ├── package.json                        # Dependencies (React, Zustand, Lucide, Axios, jsPDF)
+│   ├── .env.example / .env                 # API endpoints (VITE_API_URL)
+│   └── src/
+│       ├── main.jsx                        # React root mount
+│       ├── App.jsx                         # Client routes (Home, Products, Details, Cart, Checkout, etc.)
+│       ├── store.js                        # Zustand global state (Cart, Wishlist, User token, Comparison list)
+│       ├── data/officialCatalog.js         # 48 authentic NVSHOP.LK catalog items across 11 tech categories
+│       ├── components/
+│       │   ├── SupportBot.jsx              # Interactive floating AI customer care assistant
+│       │   ├── CategoryShowcaseExperience.jsx # Interactive tech showcase (Earbuds, Power, Watches)
+│       │   ├── ComparisonFloatingButton.jsx# Floating badge showing items queued for comparison
+│       │   ├── ProductCard.jsx             # Product card with price, warranty badge, and add-to-cart
+│       │   └── Navbar.jsx / Footer.jsx     # Navigation header and footer with Ambalangoda store address
+│       ├── pages/
+│       │   ├── Home.jsx                    # Hero banners, sound demo previews, featured categories
+│       │   ├── Products.jsx                # Full store catalog with brand and price filters
+│       │   ├── ProductDetails.jsx          # Specs, warranty period, stock indicator, and review tab
+│       │   ├── Comparison.jsx              # Side-by-side technical specs + AI comparison verdict
+│       │   ├── Checkout.jsx                # Address details, delivery options, Koko BNPL, and COD
+│       │   ├── Orders.jsx                  # Order history and order status progression
+│       │   └── UserProfile.jsx             # Account settings, saved addresses, and security
+│       ├── services/api.js                 # Centralized Axios client targeting Railway backend
+│       └── utils/invoicePdf.js             # Client-side branded commercial PDF invoice generator
+└── admin_frontend/                         # Store & workshop administration portal
+    ├── vite.config.js                      # Vite configuration (Port 5174)
+    ├── package.json                        # Admin dependencies
+    ├── .env.example / .env                 # Admin API endpoint config
+    └── src/
+        ├── App.jsx                         # Admin navigation shell and session check
+        ├── config/api.js                   # Centralized Railway backend endpoint config
+        ├── pages/Admin.jsx                 # 123KB comprehensive administration dashboard
+        └── components/
+            ├── StockManagementTab.jsx      # Inventory tracking, low stock warnings, reorder counts
+            ├── SuppliersTab.jsx            # Vendor directory (Apple distributors, Anker/UGREEN suppliers)
+            ├── ShopSettingsTab.jsx         # Contact numbers, store hours, warranty text, showroom images
+            ├── CustomizeHomeTab.jsx        # Hero carousel slides and promo banners
+            └── ReviewsTab.jsx              # Customer review moderation and approval
+```
+
+---
+
+# SECTION 4: SOURCE CODE DEEP DIVE & IMPLEMENTATION LOGIC
+
+### 1. The RAG Pipeline Implementation (`RagService.java`)
+`RagService` is the intelligent customer support backbone for NVSHOP.LK.
+
+```java
+// Stage 1: Vector Embedding via Google Gemini
+public List<Double> getGeminiEmbedding(String text) {
+    // Calls Google Gemini text-embedding-004 to produce a 768-dimensional float vector
+}
+
+// Stage 2: Supabase pgvector Cosine Distance Search
+public List<ShopKnowledge> searchRelevantKnowledge(String query, int limit) {
+    List<Double> queryVector = getGeminiEmbedding(query);
+    String sql = "SELECT id, category, title, content, " +
+                 "(1 - (embedding <=> cast(? as vector))) AS similarity " +
+                 "FROM shop_knowledge WHERE embedding IS NOT NULL " +
+                 "ORDER BY embedding <=> cast(? as vector) LIMIT ?";
+    return jdbcTemplate.query(sql, ...);
+}
+
+// Stage 3: LLM Inference via Groq Cloud
+public AiAskResponse askShopAssistant(String userQuestion) {
+    // Injects verified NVSHOP.LK store details and inventory into the prompt
+    String systemPrompt = "You are 'NV Support', the courteous Customer Care Specialist for NVSHOP.LK in Ambalangoda...";
+    // Calls Groq Cloud running qwen/qwen3.8-27b for sub-second text generation
+    // If Groq fails: triggers generateContextFallbackAnswer()
+}
+```
+
+### 2. Real-Time Order Stream (`OrderStreamService.java`)
+To prevent the store manager from refreshing the browser constantly, `OrderStreamService` uses **Server-Sent Events (SSE)**:
+- Maintains a thread-safe `CopyOnWriteArrayList<SseEmitter>` of connected admin tabs.
+- When `OrderController.placeOrder()` is invoked, `OrderStreamService.broadcastOrderUpdate(newOrder)` transmits a JSON event down the persistent HTTP stream.
+- The admin dashboard's `useEffect` listener catches the event, updates the order table, and plays an audio chime.
+
+### 3. Automated SMS Alerts (`SmsService.java`)
+Directly integrates with Sri Lanka's **Notify.lk Gateway**:
+- Sends OTP codes to verify mobile numbers during registration and password reset.
+- Sends instant order confirmation SMS:
+  > *"Dear Customer, your NVSHOP.LK order #ORD-2026-9812 has been confirmed! We will deliver to your doorstep within 24-48 hours. Hotline: 0771234567"*
+
+### 4. Interactive 3D Showcase & Product Comparison (`frontend`)
+- **`CategoryShowcaseExperience.jsx`**: Provides an interactive preview experience allowing customers to view accessories by audio, power, or wearable setups.
+- **`Comparison.jsx`**: Pins devices side-by-side (e.g. *Anker Soundcore Liberty 4 NC* vs. *Apple AirPods Pro 2*), comparing battery life, noise cancellation, water resistance, and warranty, followed by an automated AI recommendation.
+- **`invoicePdf.js`**: Generates a professional tax-compliant PDF commercial invoice on the fly using `jspdf` and `jspdf-autotable`.
+
+---
+
+# SECTION 5: COMPLETE SYSTEM ARCHITECTURE & COMMUNICATION FLOWS
+
+The system implements a decoupled 3-Tier Enterprise Architecture:
+1. **Tier 1: Presentation / Client Layer**: Dual React Single Page Applications hosted on **Vercel** as two separate, independent deployment projects:
+   - **Customer Storefront**: Public shopping website deployed on Vercel (`frontend/`).
+   - **Store Admin Portal**: Private operational back-office portal deployed on Vercel (`admin_frontend/`).
+2. **Tier 2: Application / Business Logic Layer**: Spring Boot 4 REST API Service on Railway Cloud.
+3. **Tier 3: Data & External Integration Layer**:
+   - **Primary Relational & Vector Store**: Supabase PostgreSQL with `pgvector`
+   - **AI & Semantic Engine**: Google Gemini (768-dim Embeddings) + Groq Cloud (Qwen 27B Generative LLM)
+   - **Messaging & Notifications**: Notify.lk SMS Gateway + SMTP Email
+
+---
+
+### 1. High-Level System Architecture Diagram
+
+```
+===================================================================================
+           TIER 1: PRESENTATION LAYER (HOSTED ON VERCEL AS SEPARATE PROJECTS)
+===================================================================================
+
+    +------------------------------------+      +------------------------------------+
+    |    CUSTOMER STOREFRONT (Vite)      |      |     WORKSHOP ADMIN PORTAL (Vite)   |
+    |    Hosted on Vercel (Project 1)    |      |    Hosted on Vercel (Project 2)    |
+    |    Port: 5173 / Vercel Domain      |      |    Port: 5174 / Vercel Domain      |
+    |                                    |      |                                    |
+    |  • Product Browsing & Filtering    |      |  • Live Order Pipeline (SSE)       |
+    |  • Interactive 3D Category Showcase|      |  • Stock Levels & Low Stock Alerts |
+    |  • AI Accessory Comparison Matrix  |      |  • Supplier Supply-Chain Directory |
+    |  • Live AI Support Bot (RAG)       |      |  • Hero Slider & Home Customizer   |
+    |  • Cart, Checkout & PDF Invoices   |      |  • Customer Review Moderation      |
+    +-----------------+------------------+      +-----------------+------------------+
+                      |                                           |
+                      | HTTPS (REST API JSON)                     | HTTPS (REST API + SSE Stream)
+                      +-------------------+   +-------------------+
+                                          |   |
+                                          v   v
+===================================================================================
+                  TIER 2: APPLICATION LAYER (SPRING BOOT 4 / RAILWAY)
+===================================================================================
++---------------------------------------------------------------------------------+
+|  RAILWAY CLOUD CONTAINER: https://2nd-year-software-project-production.up.railway.app/api
+|                                                                                 |
+|  [Security & Routing]                                                           |
+|    ├── Spring Security Filter Chain (BCrypt Password Hashing, Stateless API)    |
+|    └── Cross-Origin Resource Sharing (CORS) Filter (*, Localhost, Production)   |
+|                                                                                 |
+|  [REST API Controllers]                                                         |
+|    ├── AuthController & AdminAuthController (Register, Login, OTP Verification) |
+|    ├── ProductController & ReviewController (Catalog, Categories, Ratings)      |
+|    ├── OrderController (Order Placement, Order Tracking, History)               |
+|    ├── ShopAiController (Chatbot Inquiries, Comparison Engine)                  |
+|    └── AdminController & SupplierController (Stock Levels, Vendor Records)      |
+|                                                                                 |
+|  [Core Business Services]                                                       |
+|    ├── RagService (Semantic Search, Prompt Augmentation, Fallbacks)            |
+|    ├── OrderService (Transactions, Inventory Decrement, State Transitions)      |
+|    ├── OrderStreamService (Real-time SSE Publisher to Admin Dashboards)         |
+|    ├── SmsService (Notify.lk Live Integration for OTP & Status SMS)             |
+|    └── MailService (HTML Invoices & Verification Emails via SMTP/Resend)        |
+|                                                                                 |
+|  [Data Persistence Engine]                                                      |
+|    ├── Spring Data JPA & Hibernate ORM (Entity-Relational Mapping)              |
+|    └── HikariCP Connection Pool (Heartbeats, Validation, Max-Lifetime: 240s)    |
++----------+-----------------------+------------------------+---------------------+
+           |                       |                        |                     |
+           | JDBC (SSL Encrypted)  | HTTPS REST (API Key)   | HTTPS REST (API Key)| HTTPS POST
+           v                       v                        v                     v
+===================================================================================
+                  TIER 3: DATA & EXTERNAL INTEGRATION SERVICES
+     (All external services are orchestrated strictly by Tier 2 Spring Boot)
+===================================================================================
+
+  [1. DATABASE]              [2. AI EMBEDDINGS]         [3. GENERATIVE LLM]        [4. MESSAGING]
++----------------------+   +---------------------+   +---------------------+   +---------------------+
+| Supabase PostgreSQL  |   |  Google Gemini API  |   |   Groq Cloud LLM    |   |  Notify.lk & SMTP   |
+| (Cloud Cluster 5432) |   |  (text-embedding-   |   |  (qwen/qwen3.8-27b) |   |  (SMS Gateway &     |
+|                      |   |   004)              |   |                     |   |   Email Dispatch)   |
+| • users / admins     |   |                     |   |                     |   |                     |
+| • products / reviews |   | Receives text from  |   | Receives augmented  |   | Receives phone/email|
+| • orders / items     |   | backend -> returns  |   | prompt from backend |   | and message from    |
+| • suppliers / stock  |   | 768-dim vector to   |   | -> returns answer   |   | backend -> delivers |
+| • shop_knowledge     |   | backend.            |   | text to backend.    |   | to customer.        |
+|   (pgvector enabled) |   |                     |   |                     |   |                     |
+|                      |   | [NO DB ACCESS]      |   | [NO DB ACCESS]      |   | [NO DB ACCESS]      |
++----------------------+   +---------------------+   +---------------------+   +---------------------+
+          ^                           ^                         ^                         ^
+          |                           |                         |                         |
+          | JDBC (SSL)                | HTTPS REST              | HTTPS REST              | HTTPS / SMTP
+          +---------------------------+-------------------------+-------------------------+
+                                      |
+                           (SPRING BOOT BACKEND)
+                         Central Orchestrator Hub
+```
+
+---
+
+### Step-by-Step AI RAG Chatbot Flow
+
+```
+[Customer Browser]           [Spring Boot Backend]          [Google Gemini]          [Supabase pgvector]       [Groq Cloud LLM]
+      |                               |                           |                           |                       |
+      | 1. "Can I pay with Koko?"     |                           |                           |                       |
+      |------------------------------>|                           |                           |                       |
+      |                               | 2. getGeminiEmbedding()   |                           |                       |
+      |                               |-------------------------->|                           |                       |
+      |                               | 3. Returns 768-dim vector |                           |                       |
+      |                               |<--------------------------|                           |                       |
+      |                               |                                                       |                       |
+      |                               | 4. Cosine Similarity Query (<=> vector)               |                       |
+      |                               |------------------------------------------------------>|                       |
+      |                               | 5. Returns Knowledge: "Koko 3-month installments..."  |                       |
+      |                               |<------------------------------------------------------|                       |
+      |                               |                                                                               |
+      |                               | 6. Augment Prompt: Store Facts + Customer Question                            |
+      |                               | 7. POST /chat/completions (qwen/qwen3.8-27b)                                  |
+      |                               |------------------------------------------------------------------------------>|
+      |                               | 8. Returns Courteous Answer (No emojis, Sri Lankan context)                   |
+      |                               |<------------------------------------------------------------------------------|
+      | 9. Displays Answer in Chatbot |                               (If Groq offline: Uses Local Context Fallback)
+      |<------------------------------|
+```
+
+---
+
+# SECTION 6: COMPLETE DATABASE ARCHITECTURE (SUPABASE POSTGRESQL)
+
+The application utilizes a cloud PostgreSQL database on Supabase with the `pgvector` extension enabled.
+
+### 1. `users` Table
+- `id` (BIGSERIAL, Primary Key)
+- `first_name`, `last_name` (VARCHAR)
+- `email` (VARCHAR, Unique, Indexed)
+- `password` (VARCHAR, BCrypt Encrypted)
+- `phone_number` (VARCHAR)
+- `address`, `city`, `postal_code` (VARCHAR)
+- `is_verified` (BOOLEAN, Default: false)
+- `created_at` (TIMESTAMP)
+
+### 2. `products` Table (Tech Accessories)
+- `id` (BIGSERIAL, Primary Key)
+- `name` (VARCHAR, e.g. 'Apple 20W USB-C Adapter', 'Anker Soundcore Liberty 4 NC')
+- `brand` (VARCHAR, e.g. 'Apple', 'Anker', 'UGREEN', 'Green Lion')
+- `category` (VARCHAR, e.g. 'Apple iPhone', 'Smart Watches', 'Sound & Audio', 'Power & Chargers')
+- `price` (NUMERIC(10, 2))
+- `original_price` (NUMERIC(10, 2))
+- `stock_quantity` (INTEGER)
+- `warranty` (VARCHAR, e.g. '18 Months Company Warranty', '1 Year AppleCare')
+- `return_period` (VARCHAR, e.g. '7 Days Replacement')
+- `image_url` (VARCHAR)
+- `description` (TEXT)
+- `is_highlighted` (BOOLEAN)
+
+### 3. `orders` & `order_items` Tables
+- `orders`:
+  - `id` (BIGSERIAL, Primary Key)
+  - `user_id` (BIGINT, Foreign Key -> `users.id`)
+  - `order_number` (VARCHAR, Unique, e.g. 'ORD-2026-1042')
+  - `total_amount` (NUMERIC(10, 2))
+  - `status` (VARCHAR: `PLACED`, `PROCESSING`, `SHIPPED`, `DELIVERED`, `CANCELLED`)
+  - `delivery_address` (TEXT)
+  - `payment_method` (VARCHAR: `COD`, `CARD`, `KOKO`, `BANK_TRANSFER`)
+  - `created_at` (TIMESTAMP)
+- `order_items`:
+  - `id` (BIGSERIAL, Primary Key)
+  - `order_id` (BIGINT, Foreign Key -> `orders.id` ON DELETE CASCADE)
+  - `product_id` (BIGINT, Foreign Key -> `products.id`)
+  - `quantity` (INTEGER)
+  - `unit_price` (NUMERIC(10, 2))
+
+### 4. `shop_knowledge` Table (RAG Vector Chunks)
+- `id` (BIGSERIAL, Primary Key)
+- `category` (VARCHAR: 'STORE_OVERVIEW', 'WARRANTY_POLICY', 'SHIPPING_DELIVERY', 'PAYMENT_METHODS', 'SHOWROOM_VR')
+- `title` (VARCHAR)
+- `content` (TEXT)
+- `embedding` (VECTOR(768)) — 768-dimensional float embedding generated via Gemini
+
+### 5. `shop_details` Table (Ambalangoda Master Store Record)
+- `id` (BIGSERIAL, Primary Key)
+- `shop_name` ("NVSHOP.LK")
+- `address` ("185/1/2B New Road, Ambalangoda, Southern Province, Sri Lanka")
+- `hotline` ("+94 77 123 4567")
+- `business_hours` ("Mon-Sat: 9AM-7:30PM | Sun: 10AM-5PM")
+- `warranty_policy`, `shipping_policy`, `payment_methods` (TEXT)
+
+---
+
+# SECTION 7: MAJOR FEATURES & END-TO-END USER WORKFLOWS
+
+### Feature 1: AI Customer Care Chatbot (`SupportBot.jsx`)
+1. **Action**: Customer opens the chat and inquires about genuine warranty coverage for an Anker charger.
+2. **Execution**:
+   - `RagService` uses Gemini to embed the query into a 768-dim vector.
+   - Supabase `pgvector` retrieves the `WARRANTY_POLICY` chunk ("Anker and Soundcore carries 18 Months Company Warranty").
+   - Groq Cloud Qwen LLM drafts a courteous, concise reply detailing how warranty claims can be processed at the Ambalangoda showroom or dispatched via courier.
+3. **Display**: Customer reads the answer in real time with zero hallucination.
+
+### Feature 2: Side-by-Side Product Comparison Matrix
+1. **Action**: User compares the *Green Lion Gravix Smart Watch* with the *Black Shark S1 Pro*.
+2. **Execution**: Both items are queued in Zustand store. Navigating to `/comparison` renders an automated comparison matrix showing battery life, screen type, water resistance, and price.
+3. **AI Verdict**: User clicks "AI Recommendation", prompting the backend to analyze technical specs and provide advice on sports vs. everyday battery longevity.
+
+### Feature 3: Real-Time Order Processing & SMS Notification
+1. **Action**: Customer completes checkout selecting Cash on Delivery.
+2. **Backend**:
+   - Stores order and decrements product inventory.
+   - `SmsService` triggers Notify.lk to send an instant SMS alert to the buyer's phone.
+   - `OrderStreamService` broadcasts the event across the live SSE stream.
+3. **Admin Dashboard**: The order instantly appears on the store manager's screen in the Ambalangoda office, complete with an audio alert.
+
+---
+
+# SECTION 8: TECHNOLOGIES, LIBRARIES, AND AI/ML ALGORITHMS
+
+| Layer | Technology | Purpose in NVSHOP.LK |
+| :--- | :--- | :--- |
+| **Backend Framework** | Spring Boot 4.1.0 | REST API microservice, dependency injection, and security filter chains |
+| **Language** | Java 17 / 21 | Strongly-typed business logic and concurrency management |
+| **Relational & Vector DB** | Supabase PostgreSQL 17 | Relational storage + `pgvector` for 768-dim semantic search |
+| **Connection Pooling** | HikariCP | High-performance DB connection pool with heartbeat validation |
+| **Vector Embeddings** | Google Gemini API | `text-embedding-004` generating 768-dim semantic representations |
+| **Conversational LLM** | Groq Cloud API | `qwen/qwen3.8-27b` providing sub-second AI customer support answers |
+| **SMS Gateway** | Notify.lk | Sri Lankan telecom integration for OTP and order dispatch SMS |
+| **Frontend UI** | React 18 & Vite 8 | Fast, modern client-side Single Page Application |
+| **State Management** | Zustand | Global store for shopping cart, wishlist, and session tokens |
+| **PDF Generation** | jsPDF + AutoTable | Client-side dynamic commercial tax invoice generation |
+| **Real-time Streaming** | Server-Sent Events (SSE) | HTTP/1.1 persistent event stream to admin dashboard |
+
+---
+
+# SECTION 9: COMPLETE SETUP, EXECUTION, AND DEPLOYMENT GUIDE
+
+### Prerequisites
+- **JDK**: Java Development Kit 17 or 21 (`java -version`).
+- **Node.js**: Node.js v18 or higher with NPM (`node -v`).
+- **Git**: Installed and configured.
+
+### 1. Running the Backend Locally
+```bash
+cd backend
+# On Windows:
+.\gradlew.bat bootRun
+# On Linux/macOS:
+./gradlew bootRun
+```
+Backend runs on port `8080`. Health endpoint: `http://localhost:8080/api/health`.
+
+### 2. Running the Customer Storefront
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Storefront opens at `http://localhost:5173`.
+
+### 3. Running the Admin Portal
+```bash
+cd admin_frontend
+npm install
+npm run dev -- --port 5174
+```
+Admin portal opens at `http://localhost:5174`.
+
+### 4. Cloud Hosting Architecture & Deployment Details
+- **Railway Cloud**: Hosts the Spring Boot backend container (`https://2nd-year-software-project-production.up.railway.app/api`).
+- **Supabase Cloud**: Hosts the cloud PostgreSQL instance with `pgvector` enabled for 768-dim semantic search.
+- **Vercel Project 1: Customer Storefront (`frontend/`)**:
+  - **Framework Preset**: Vite
+  - **Root Directory**: `frontend`
+  - **Build Command**: `npm run build`
+  - **Output Directory**: `dist`
+  - **Environment Variable**: `VITE_API_URL=https://2nd-year-software-project-production.up.railway.app/api`
+- **Vercel Project 2: Workshop Admin Portal (`admin_frontend/`)**:
+  - **Framework Preset**: Vite
+  - **Root Directory**: `admin_frontend`
+  - **Build Command**: `npm run build`
+  - **Output Directory**: `dist`
+  - **Environment Variable**: `VITE_API_URL=https://2nd-year-software-project-production.up.railway.app/api`
+
+---
+
+# SECTION 10: SECURITY, VALIDATION, TESTING, AND ERROR HANDLING
+
+1. **Password Encryption**: All passwords encrypted using `BCryptPasswordEncoder` with salt rounds.
+2. **CORS Enforcement**: Cross-Origin Resource Sharing configured in `SecurityConfig.java` allowing only authorized storefront and admin origins.
+3. **SQL Injection Immunity**: Zero concatenated SQL; 100% parameterized queries via Spring Data JPA and Hibernate.
+4. **Graceful AI Degradation**: If Groq or Gemini experience API downtime, `RagService` automatically falls back to internal keyword search and structured context answers.
+5. **Connection Health**: HikariCP connection test queries (`SELECT 1`) prevent broken socket exceptions with Supabase connection poolers.
+
+---
+
+# SECTION 11: STRENGTHS, LIMITATIONS, AND FUTURE ROADMAP
+
+### Core Strengths
+- **Customized for Sri Lankan Market**: Native Notify.lk SMS, Koko BNPL installment references, and Ambalangoda showroom pickup options.
+- **State-of-the-Art Dual AI**: Combines Gemini 768-dim embeddings with Groq Qwen 27B for ultra-fast, fact-grounded responses.
+- **Zero-Latency Admin Operations**: SSE streaming eliminates the need for manual browser refreshes.
+
+### Future Roadmap
+- Direct payment gateway webhook integration (PayHere live merchant keys).
+- Automated barcode/serial number scanner for IMEI and serial number warranty tracking.
+- WebGL 3D model customizer for viewing smartwatches and earbud cases from every angle.
+
+---
+
+# SECTION 12: LEARNING GUIDE & EXAMINER / VIVA VOCE Q&A
+
+### High-Yield Questions for University Presentations & Examinations
+
+#### Q1: "What is the business purpose and domain of this system?"
+> **Answer**: "The project is **NVSHOP.LK**, an e-commerce and retail operations platform for an authentic mobile accessories, Apple gear, and consumer tech store headquartered at 185/1/2B New Road, Ambalangoda, Sri Lanka. It serves both online consumers islandwide and the physical showroom operations."
+
+#### Q2: "How does the RAG (Retrieval-Augmented Generation) pipeline work in this project?"
+> **Answer**: "When a customer submits an inquiry, our `RagService` first calls Google Gemini's Embedding API (`text-embedding-004`) to generate a 768-dimensional vector. We query our Supabase PostgreSQL database using the `pgvector` cosine similarity operator (`<=>`) to retrieve the top 4 verified store knowledge chunks (such as warranty policies or delivery rates). We augment the customer's question with these retrieved facts and send it to Groq Cloud running `qwen/qwen3.8-27b`, which generates an accurate, polite reply in under a second without hallucination."
+
+#### Q3: "What happens if external AI APIs like Groq or Gemini are down?"
+> **Answer**: "Our backend implements graceful degradation. If Gemini is unavailable, it switches to a deterministic `Keyword-Ranker`. If Groq is unavailable, `generateContextFallbackAnswer()` formats the database facts directly into structured text bullet points. The customer is never left with a broken chatbot or blank screen."
+
+#### Q4: "How does the store admin receive real-time order alerts?"
+> **Answer**: "We implemented Server-Sent Events (SSE) via Spring Boot's `SseEmitter` in `OrderStreamService.java`. The admin frontend maintains an open HTTP connection to `/api/orders/stream`. When any customer checks out, the backend immediately pushes the new order payload down the active stream, causing the admin dashboard to update and trigger an audio alert without reloading the page."
+
+#### Q5: "Why did you choose PostgreSQL with pgvector over a separate vector database like Pinecone?"
+> **Answer**: "Using Supabase PostgreSQL with the `pgvector` extension allows us to maintain all relational data (users, orders, inventory) and vector embeddings within a single ACID-compliant database. This eliminates the operational complexity, synchronization delays, and cost of running a separate vector database service."
+
+---
+*Document generated, verified, and aligned with the NVSHOP.LK Ambalangoda codebase for the 2nd Year Software Project.*
