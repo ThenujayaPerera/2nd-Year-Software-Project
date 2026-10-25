@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import ProductCard from '../components/ProductCard';
+import ProductSkeleton from '../components/ProductSkeleton';
 import HeroSlider from '../components/HeroSlider';
 import { useCartStore } from '../store';
 import { Smartphone, Zap, ShieldCheck, Truck, Headphones, ArrowRight, Star, X, ChevronLeft, ChevronRight, Maximize2, CheckCircle2, Mail, Sparkles } from 'lucide-react';
@@ -26,7 +27,7 @@ const DEFAULT_SHOWROOM_PHOTOS = [
 export default function Home() {
   const [featuredProducts, setFeaturedProducts] = useState(officialCatalog.slice(0, 8));
   const [showroomPhotos, setShowroomPhotos] = useState(DEFAULT_SHOWROOM_PHOTOS);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(null);
   const [eliteEmail, setEliteEmail] = useState('');
   const [isEliteJoined, setIsEliteJoined] = useState(false);
@@ -70,7 +71,9 @@ export default function Home() {
   };
 
   useEffect(() => {
+    let isMounted = true;
     const fetchData = async () => {
+      setLoading(true);
       try {
         const [highlightsRes, photosRes] = await Promise.all([
           fetch('http://127.0.0.1:8080/api/products/highlights'),
@@ -78,18 +81,21 @@ export default function Home() {
         ]);
         if (highlightsRes.ok) {
           const data = await highlightsRes.json();
-          if (Array.isArray(data) && data.length > 0) setFeaturedProducts(data);
+          if (isMounted && Array.isArray(data) && data.length > 0) setFeaturedProducts(data);
         }
         if (photosRes.ok) {
           const data = await photosRes.json();
-          if (Array.isArray(data) && data.length > 0) setShowroomPhotos(data);
+          if (isMounted && Array.isArray(data) && data.length > 0) setShowroomPhotos(data);
         }
       } catch (error) {
         // Keep initial fallback data
+      } finally {
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchData();
+    return () => { isMounted = false; };
   }, []);
 
   const handleNextPhoto = useCallback(() => {
@@ -130,7 +136,7 @@ export default function Home() {
       <HeroSlider />
 
       {/* Benefits Section */}
-      <section className="py-8 sm:py-12 bg-white border-b border-slate-100">
+      <section className="py-8 sm:py-12 bg-white dark:bg-slate-900/60 border-b border-slate-100 dark:border-slate-800/80 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8">
             {[
@@ -143,8 +149,8 @@ export default function Home() {
                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-2.5 sm:mb-4 group-hover:bg-primary group-hover:text-white transition-all">
                   <benefit.icon className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
-                <h3 className="font-bold text-slate-900 text-xs sm:text-sm">{benefit.title}</h3>
-                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">{benefit.desc}</p>
+                <h3 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">{benefit.title}</h3>
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">{benefit.desc}</p>
               </div>
             ))}
           </div>
@@ -159,9 +165,9 @@ export default function Home() {
               <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
               <span className="text-primary font-bold text-xs tracking-widest uppercase">Editor's Choice</span>
             </div>
-            <h2 className="text-2xl sm:text-4xl font-black text-slate-900">Weekly Highlights</h2>
+            <h2 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white">Weekly Highlights</h2>
           </div>
-          <Link to="/products" className="group flex items-center gap-1.5 font-bold text-xs sm:text-sm text-slate-900 hover:text-primary transition-colors self-start sm:self-auto">
+          <Link to="/products" className="group flex items-center gap-1.5 font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-200 hover:text-primary dark:hover:text-primary transition-colors self-start sm:self-auto">
             <span>View All Collection</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
@@ -170,10 +176,8 @@ export default function Home() {
         {loading ? (
           <div className="flex overflow-x-auto gap-4 sm:gap-6 pb-4 -mx-4 px-4 sm:-mx-6 sm:px-6 snap-x hide-scrollbar">
             {[...Array(4)].map((_, i) => (
-              <div key={i} className="w-[72vw] sm:w-[280px] md:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] flex-shrink-0 animate-pulse snap-start">
-                <div className="bg-slate-200 rounded-2xl aspect-square mb-3" />
-                <div className="h-4 bg-slate-200 rounded w-2/3 mb-2" />
-                <div className="h-4 bg-slate-200 rounded w-1/2" />
+              <div key={i} className="w-[72vw] sm:w-[280px] md:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] flex-shrink-0 snap-start">
+                <ProductSkeleton />
               </div>
             ))}
           </div>
@@ -193,12 +197,12 @@ export default function Home() {
       </section>
 
       {/* Showroom Gallery Section - Step Inside NVSHOP.LK */}
-      <section id="showroom" className="py-14 sm:py-24 bg-white border-y border-slate-100">
+      <section id="showroom" className="py-14 sm:py-24 bg-white dark:bg-slate-900/60 border-y border-slate-100 dark:border-slate-800/80 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
             <span className="text-primary font-bold text-[10px] sm:text-xs tracking-widest uppercase mb-2 block">OUR AMBALANGODA SHOWROOM</span>
-            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 mb-3 sm:mb-4">Step Inside NVSHOP.LK</h2>
-            <p className="text-slate-600 text-xs sm:text-base leading-relaxed">
+            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white mb-3 sm:mb-4">Step Inside NVSHOP.LK</h2>
+            <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-base leading-relaxed">
               A premium tech space for original chargers, power banks, gaming gear, and audio — with in-store demos and friendly advice on New Street, Ambalangoda.
             </p>
           </div>
@@ -209,7 +213,7 @@ export default function Home() {
               <div 
                 key={photo.id}
                 onClick={() => setSelectedPhotoIndex(index)}
-                className={`group relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg sm:shadow-xl border border-slate-100 bg-slate-950 cursor-pointer ${photo.gridClass || ''}`}
+                className={`group relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg sm:shadow-xl border border-slate-100 dark:border-slate-800/80 bg-slate-950 cursor-pointer ${photo.gridClass || ''}`}
               >
                 <img 
                   src={photo.image} 
