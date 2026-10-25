@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Layout from '../components/Layout';
 import ProductCard from '../components/ProductCard';
+import ProductSkeleton from '../components/ProductSkeleton';
 import Sidebar from '../components/Sidebar';
 import { useCartStore, useFilterStore } from '../store';
 import { productAPI } from '../services/api';
@@ -120,9 +121,9 @@ export default function Products() {
     <Layout>
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-12">
         <div className="mb-6 sm:mb-12">
-          <span className="text-blue-600 font-bold text-[10px] sm:text-xs tracking-widest uppercase mb-1 sm:mb-2 block">Catalog</span>
-          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 mb-1 sm:mb-2">Our Premium Collection</h1>
-          <p className="text-slate-500 text-xs sm:text-base">Upgrade your tech setup with meticulously designed accessories.</p>
+          <span className="text-primary font-bold text-[10px] sm:text-xs tracking-widest uppercase mb-1 sm:mb-2 block">Catalog</span>
+          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white mb-1 sm:mb-2">Our Premium Collection</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-base">Upgrade your tech setup with meticulously designed accessories.</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-10">
@@ -133,9 +134,9 @@ export default function Products() {
 
           {/* Mobile Filter Drawer Modal */}
           {isMobileFilterOpen && (
-            <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end bg-slate-950/60 backdrop-blur-xs animate-fade-in" onClick={() => setIsMobileFilterOpen(false)}>
+            <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end bg-slate-950/70 backdrop-blur-xs animate-fade-in" onClick={() => setIsMobileFilterOpen(false)}>
               <div 
-                className="bg-white rounded-t-3xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-slide-in"
+                className="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 rounded-t-3xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 shadow-2xl animate-slide-in"
                 onClick={(e) => e.stopPropagation()}
               >
                 <Sidebar onClose={() => setIsMobileFilterOpen(false)} />
@@ -146,13 +147,13 @@ export default function Products() {
           {/* Main Catalog View */}
           <div className="lg:col-span-3">
             {searchQuery && (
-              <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-between">
-                <p className="text-xs sm:text-sm font-bold text-blue-900 truncate mr-2">
+              <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 rounded-2xl flex items-center justify-between">
+                <p className="text-xs sm:text-sm font-bold text-blue-900 dark:text-blue-200 truncate mr-2">
                   Search results for <span className="underline font-black">"{searchQuery}"</span>
                 </p>
                 <button 
                   onClick={() => navigate('/products')} 
-                  className="text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors shrink-0"
+                  className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors shrink-0"
                 >
                   Clear ✕
                 </button>
@@ -160,31 +161,31 @@ export default function Products() {
             )}
 
             {/* Header Controls: Mobile Filter Button & Sorting */}
-            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center mb-6 sm:mb-8 gap-3 bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-xs">
+            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center mb-6 sm:mb-8 gap-3 bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xs transition-colors">
               <div className="flex items-center justify-between sm:justify-start gap-3">
-                <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                  Showing <span className="text-slate-900 font-bold">{filteredProducts.length > 0 ? startIdx + 1 : 0}</span> to <span className="text-slate-900 font-bold">{Math.min(startIdx + itemsPerPage, filteredProducts.length)}</span> of <span className="text-slate-900 font-bold">{filteredProducts.length}</span>
+                <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+                  Showing <span className="text-slate-900 dark:text-white font-bold">{filteredProducts.length > 0 ? startIdx + 1 : 0}</span> to <span className="text-slate-900 dark:text-white font-bold">{Math.min(startIdx + itemsPerPage, filteredProducts.length)}</span> of <span className="text-slate-900 dark:text-white font-bold">{filteredProducts.length}</span>
                 </p>
 
                 {/* Mobile Filter Trigger Button */}
                 <button
                   onClick={() => setIsMobileFilterOpen(true)}
-                  className="lg:hidden px-3 py-1.5 bg-blue-50 text-blue-600 rounded-xl font-bold text-xs flex items-center gap-1.5 border border-blue-100 active:scale-95"
+                  className="lg:hidden px-3 py-1.5 bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 rounded-xl font-bold text-xs flex items-center gap-1.5 border border-blue-100 dark:border-blue-900/50 active:scale-95 transition-colors"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>Filters</span>
                   {(filters.category || filters.brand || filters.inStock || filters.rating > 0) && (
-                    <span className="w-2 h-2 rounded-full bg-blue-600" />
+                    <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400" />
                   )}
                 </button>
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Sort</span>
+                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Sort</span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold text-xs sm:text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-primary/20 transition-colors"
                 >
                   <option value="trending">Trending</option>
                   <option value="price-low">Price: Low to High</option>
@@ -197,13 +198,7 @@ export default function Products() {
 
             {loading ? (
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8">
-                {[...Array(6)].map((_, i) => (
-                  <div key={i} className="animate-pulse bg-white p-3 rounded-2xl border border-slate-100">
-                    <div className="bg-slate-100 rounded-xl aspect-square mb-3" />
-                    <div className="h-3.5 bg-slate-100 rounded w-2/3 mb-2" />
-                    <div className="h-3.5 bg-slate-100 rounded w-1/2" />
-                  </div>
-                ))}
+                <ProductSkeleton count={6} />
               </div>
             ) : displayProducts.length > 0 ? (
               <>
@@ -225,7 +220,7 @@ export default function Products() {
                     <button
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
-                      className="p-2 sm:p-3 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+                      className="p-2 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
                       aria-label="Previous Page"
                     >
                       <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -238,7 +233,7 @@ export default function Products() {
                         className={`w-8 h-8 sm:w-11 sm:h-11 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                           currentPage === i + 1
                             ? 'bg-primary text-white shadow-md shadow-primary/20'
-                            : 'border border-slate-200 hover:bg-slate-50 text-slate-700'
+                            : 'border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {i + 1}
@@ -248,7 +243,7 @@ export default function Products() {
                     <button
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
-                      className="p-2 sm:p-3 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent"
+                      className="p-2 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
                       aria-label="Next Page"
                     >
                       <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -257,10 +252,10 @@ export default function Products() {
                 )}
               </>
             ) : (
-              <div className="text-center py-20 bg-white rounded-3xl border border-slate-100">
-                <SlidersHorizontal className="w-12 h-12 text-slate-350 mx-auto mb-4" />
-                <h3 className="text-lg font-bold text-slate-800 mb-1">No products found</h3>
-                <p className="text-sm text-slate-400">Try adjusting your filters to find what you're looking for.</p>
+              <div className="text-center py-20 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800">
+                <SlidersHorizontal className="w-12 h-12 text-slate-350 dark:text-slate-600 mx-auto mb-4" />
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-1">No products found</h3>
+                <p className="text-sm text-slate-400 dark:text-slate-500">Try adjusting your filters to find what you're looking for.</p>
               </div>
             )}
           </div>
