@@ -130,14 +130,14 @@ export default function Contact() {
 
   return (
     <Layout>
-      <div className="bg-gradient-to-b from-slate-50 to-white min-h-screen py-6 sm:py-12 px-3 sm:px-6 relative">
+      <div className="bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900 min-h-screen py-6 sm:py-12 px-3 sm:px-6 relative">
         <div className="max-w-7xl mx-auto">
           {/* Hero Section */}
           <div className="text-center mb-8 sm:mb-16">
-            <h1 className="text-3xl sm:text-5xl font-black text-slate-900 mb-2 sm:mb-4">
+            <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white mb-2 sm:mb-4">
               Get in Touch
             </h1>
-            <p className="text-sm sm:text-xl text-slate-600 max-w-2xl mx-auto px-2">
+            <p className="text-sm sm:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto px-2">
               Have questions? We'd love to hear from you. Send us a message and we'll respond as soon as possible.
             </p>
           </div>
@@ -145,15 +145,15 @@ export default function Contact() {
           <div className="grid lg:grid-cols-3 gap-6 sm:gap-8 mb-10 sm:mb-16">
             {/* Contact Form - 2 columns */}
             <div className="lg:col-span-2">
-              <div className="bg-white rounded-2xl sm:rounded-3xl shadow-sm sm:shadow-lg p-4 sm:p-8 border border-slate-100">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-4 sm:mb-6">Send us a Message</h2>
+              <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-sm sm:shadow-lg p-4 sm:p-8 border border-slate-100 dark:border-slate-800">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mb-4 sm:mb-6">Send us a Message</h2>
 
                 {submitted && (
-                  <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-start gap-3 animate-in fade-in">
-                    <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                  <div className="mb-6 p-4 bg-green-50 dark:bg-emerald-950/50 border border-green-200 dark:border-emerald-800 rounded-lg flex items-start gap-3 animate-in fade-in">
+                    <CheckCircle className="w-5 h-5 text-green-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-semibold text-green-900">Thank you for your message!</p>
-                      <p className="text-sm text-green-800">We'll get back to you within 2 hours.</p>
+                      <p className="font-semibold text-green-900 dark:text-emerald-200">Thank you for your message!</p>
+                      <p className="text-sm text-green-800 dark:text-emerald-300">We'll get back to you within 2 hours.</p>
                     </div>
                   </div>
                 )}
@@ -162,7 +162,7 @@ export default function Contact() {
                   {/* Name & Email Row */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Name</label>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">Name</label>
                       <input
                         type="text"
                         name="name"
@@ -171,15 +171,15 @@ export default function Contact() {
                         placeholder="John Doe"
                         className={`w-full px-3.5 sm:px-4 py-2.5 rounded-xl border text-sm transition-all focus:outline-none ${
                           errors.name
-                            ? 'border-red-300 bg-red-50 focus:border-red-500'
-                            : 'border-slate-200 bg-slate-50 focus:border-primary focus:bg-white'
+                            ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:border-primary focus:bg-white dark:focus:bg-slate-800 dark:placeholder-slate-500'
                         }`}
                       />
-                      {errors.name && <p className="text-xs text-red-600 mt-1">{errors.name}</p>}
+                      {errors.name && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{errors.name}</p>}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Email</label>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">Email</label>
                       <input
                         type="email"
                         name="email"
@@ -188,18 +188,18 @@ export default function Contact() {
                         placeholder="john@example.com"
                         className={`w-full px-3.5 sm:px-4 py-2.5 rounded-xl border text-sm transition-all focus:outline-none ${
                           errors.email
-                            ? 'border-red-300 bg-red-50 focus:border-red-500'
-                            : 'border-slate-200 bg-slate-50 focus:border-primary focus:bg-white'
+                            ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:border-primary focus:bg-white dark:focus:bg-slate-800 dark:placeholder-slate-500'
                         }`}
                       />
-                      {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
+                      {errors.email && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{errors.email}</p>}
                     </div>
                   </div>
 
                   {/* Phone & Subject Row */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Phone</label>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">Phone</label>
                       <input
                         type="tel"
                         name="phone"
@@ -208,15 +208,15 @@ export default function Contact() {
                         placeholder="+94 76 989 0079"
                         className={`w-full px-3.5 sm:px-4 py-2.5 rounded-xl border text-sm transition-all focus:outline-none ${
                           errors.phone
-                            ? 'border-red-300 bg-red-50 focus:border-red-500'
-                            : 'border-slate-200 bg-slate-50 focus:border-primary focus:bg-white'
+                            ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:border-primary focus:bg-white dark:focus:bg-slate-800 dark:placeholder-slate-500'
                         }`}
                       />
-                      {errors.phone && <p className="text-xs text-red-600 mt-1">{errors.phone}</p>}
+                      {errors.phone && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{errors.phone}</p>}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Subject</label>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">Subject</label>
                       <input
                         type="text"
                         name="subject"
@@ -225,17 +225,17 @@ export default function Contact() {
                         placeholder="Warranty / Order Inquiry"
                         className={`w-full px-3.5 sm:px-4 py-2.5 rounded-xl border text-sm transition-all focus:outline-none ${
                           errors.subject
-                            ? 'border-red-300 bg-red-50 focus:border-red-500'
-                            : 'border-slate-200 bg-slate-50 focus:border-primary focus:bg-white'
+                            ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:border-primary focus:bg-white dark:focus:bg-slate-800 dark:placeholder-slate-500'
                         }`}
                       />
-                      {errors.subject && <p className="text-xs text-red-600 mt-1">{errors.subject}</p>}
+                      {errors.subject && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{errors.subject}</p>}
                     </div>
                   </div>
 
                   {/* Message */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Message</label>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">Message</label>
                     <textarea
                       name="message"
                       value={formData.message}
@@ -244,11 +244,11 @@ export default function Contact() {
                       rows="4"
                       className={`w-full px-3.5 sm:px-4 py-2.5 rounded-xl border text-sm transition-all focus:outline-none resize-none ${
                         errors.message
-                          ? 'border-red-300 bg-red-50 focus:border-red-500'
-                          : 'border-slate-200 bg-slate-50 focus:border-primary focus:bg-white'
+                          ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 focus:border-red-500'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:border-primary focus:bg-white dark:focus:bg-slate-800 dark:placeholder-slate-500'
                       }`}
                     />
-                    {errors.message && <p className="text-xs text-red-600 mt-1">{errors.message}</p>}
+                    {errors.message && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{errors.message}</p>}
                   </div>
 
                   {/* Submit Button */}
@@ -272,9 +272,9 @@ export default function Contact() {
                         <Icon className="w-6 h-6 text-primary" />
                       </div>
                       <div>
-                        <h4 className="font-bold text-slate-900 mb-1">{method.title}</h4>
+                        <h4 className="font-bold text-slate-900 dark:text-white mb-1">{method.title}</h4>
                         <p className="font-semibold text-primary text-sm mb-1">{method.value}</p>
-                        <p className="text-xs text-slate-500">{method.description}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">{method.description}</p>
                       </div>
                     </div>
                   );
@@ -285,12 +285,12 @@ export default function Contact() {
                       href={method.link}
                       target={method.link.startsWith('http') ? '_blank' : '_self'}
                       rel="noreferrer"
-                      className="bg-white rounded-2xl p-6 border border-slate-100 hover:border-primary/40 hover:shadow-lg transition-all group block"
+                      className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 hover:border-primary/40 dark:hover:border-primary/40 hover:shadow-lg transition-all group block"
                     >
                       {CardContent}
                     </a>
                   ) : (
-                    <div key={idx} className="bg-white rounded-2xl p-6 border border-slate-100 hover:shadow-lg transition-all group">
+                    <div key={idx} className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-100 dark:border-slate-800 hover:shadow-lg transition-all group">
                       {CardContent}
                     </div>
                   );
@@ -300,18 +300,18 @@ export default function Contact() {
 
             {/* Showroom Image Panel - 1 column */}
             <div className="lg:col-span-1">
-              <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-lg">
+              <section className="overflow-hidden rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg">
                 <div className="p-5 pb-4">
                   <p className="mb-1 text-[10px] font-black uppercase tracking-[0.2em] text-primary">Visit us in person</p>
-                  <h3 className="text-xl font-black text-slate-900">Step inside our showroom</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  <h3 className="text-xl font-black text-slate-900 dark:text-white">Step inside our showroom</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     Explore the NVSHOP.LK store and experience our products in Ambalangoda.
                   </p>
                 </div>
 
                 <Link
                   to="/#showroom"
-                  className="group relative mx-5 block aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="group relative mx-5 block aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   aria-label="Explore the NVSHOP.LK showroom gallery"
                 >
                   <img
@@ -332,9 +332,9 @@ export default function Contact() {
                     <Link
                       key={photo.title}
                       to="/#showroom"
-                      className="group min-w-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                      className="group min-w-0 overflow-hidden rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
-                      <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+                      <div className="aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800">
                         <img
                           src={photo.image}
                           alt={photo.title}
@@ -343,8 +343,8 @@ export default function Contact() {
                         />
                       </div>
                       <div className="p-3">
-                        <h4 className="truncate text-xs font-bold text-slate-900">{photo.title}</h4>
-                        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">{photo.description}</p>
+                        <h4 className="truncate text-xs font-bold text-slate-900 dark:text-white">{photo.title}</h4>
+                        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">{photo.description}</p>
                       </div>
                     </Link>
                   ))}
@@ -354,16 +354,16 @@ export default function Contact() {
           </div>
 
           {/* FAQ Section */}
-          <div className="bg-slate-50 rounded-2xl p-8 md:p-12">
-            <h2 className="text-3xl font-black text-slate-900 mb-8 text-center">Frequently Asked Questions</h2>
+          <div className="bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-8 md:p-12 border border-transparent dark:border-slate-800">
+            <h2 className="text-3xl font-black text-slate-900 dark:text-white mb-8 text-center">Frequently Asked Questions</h2>
             <div className="grid md:grid-cols-2 gap-6">
               {faqs.map((faq, idx) => (
-                <div key={idx} className="bg-white rounded-xl p-6 border border-slate-100 hover:border-primary/20 hover:shadow-md transition-all">
-                  <h4 className="font-bold text-slate-900 mb-3 flex items-start gap-3">
+                <div key={idx} className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-100 dark:border-slate-800 hover:border-primary/20 dark:hover:border-primary/40 hover:shadow-md transition-all">
+                  <h4 className="font-bold text-slate-900 dark:text-white mb-3 flex items-start gap-3">
                     <span className="text-primary font-black">Q.</span>
                     {faq.question}
                   </h4>
-                  <p className="text-slate-600 text-sm leading-relaxed flex items-start gap-3">
+                  <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed flex items-start gap-3">
                     <span className="text-primary/60 font-black">A.</span>
                     {faq.answer}
                   </p>

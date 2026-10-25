@@ -67,17 +67,17 @@ export default function Faq() {
 
   return (
     <Layout>
-      <div className="bg-slate-50 min-h-screen py-8 sm:py-16 px-3 sm:px-6">
+      <div className="bg-slate-50 dark:bg-slate-950 min-h-screen py-8 sm:py-16 px-3 sm:px-6">
         <div className="max-w-4xl mx-auto">
           {/* Header */}
           <div className="text-center mb-8 sm:mb-14">
-            <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-blue-600/10 text-blue-600 mb-3 sm:mb-6">
+            <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 mb-3 sm:mb-6">
               <HelpCircle className="w-6 h-6 sm:w-8 sm:h-8" />
             </div>
-            <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 mb-2 sm:mb-4">
+            <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white mb-2 sm:mb-4">
               Frequently Asked Questions
             </h1>
-            <p className="text-slate-600 text-xs sm:text-lg max-w-xl mx-auto px-2">
+            <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-lg max-w-xl mx-auto px-2">
               Everything you need to know about shopping, shipping, original warranties, and payments at NVSHOP.LK.
             </p>
           </div>
@@ -85,12 +85,12 @@ export default function Faq() {
           {/* FAQ Categories & Questions */}
           <div className="space-y-6 sm:space-y-10">
             {FAQS.map((cat, catIdx) => (
-              <div key={catIdx} className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-slate-100 shadow-sm">
-                <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-6 border-b border-slate-100 pb-3 sm:pb-4">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50 text-blue-600">
+              <div key={catIdx} className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-slate-100 dark:border-slate-800 shadow-sm">
+                <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-6 border-b border-slate-100 dark:border-slate-800 pb-3 sm:pb-4">
+                  <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
                     <cat.icon className="w-5 h-5 sm:w-6 sm:h-6" />
                   </div>
-                  <h2 className="text-base sm:text-xl font-bold text-slate-900">{cat.category}</h2>
+                  <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">{cat.category}</h2>
                 </div>
 
                 <div className="space-y-3 sm:space-y-4">
@@ -101,22 +101,22 @@ export default function Faq() {
                     return (
                       <div 
                         key={qIdx}
-                        className="border border-slate-100 rounded-xl sm:rounded-2xl overflow-hidden transition-all duration-300"
+                        className="border border-slate-100 dark:border-slate-800 rounded-xl sm:rounded-2xl overflow-hidden transition-all duration-300"
                       >
                         <button
                           onClick={() => toggleAccordion(uniqueId)}
-                          className="w-full p-3.5 sm:p-5 text-left font-bold text-slate-800 flex justify-between items-center bg-slate-50/50 hover:bg-slate-50 transition-colors"
+                          className="w-full p-3.5 sm:p-5 text-left font-bold text-slate-800 dark:text-slate-200 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                         >
                           <span className="text-xs sm:text-base md:text-lg pr-3">{faq.q}</span>
                           <ChevronDown 
                             className={`w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0 transition-transform duration-300 ${
-                              isOpen ? 'rotate-180 text-blue-600' : ''
+                              isOpen ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''
                             }`} 
                           />
                         </button>
 
                         {isOpen && (
-                          <div className="p-3.5 sm:p-5 pt-2 text-slate-600 text-xs sm:text-sm md:text-base leading-relaxed bg-white border-t border-slate-100">
+                          <div className="p-3.5 sm:p-5 pt-2 text-slate-600 dark:text-slate-300 text-xs sm:text-sm md:text-base leading-relaxed bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800">
                             {faq.a}
                           </div>
                         )}

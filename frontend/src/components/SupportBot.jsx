@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Send, X, Minimize2, Maximize2, MessageCircle, Sparkles, ExternalLink, Bot, User, ArrowRight, ShieldCheck, MapPin, Phone, Clock, Watch, Battery, Zap, Headphones, Truck, Shield, PhoneCall } from 'lucide-react';
 import { aiAPI } from '../services/api';
+import botAvatar from '../assets/support-bot.png';
 
 function FormattedMessageText({ text, isUser }) {
   if (isUser) {
@@ -10,7 +11,7 @@ function FormattedMessageText({ text, isUser }) {
 
   const lines = (text || '').split('\n');
   return (
-    <div className="space-y-1.5 leading-relaxed text-slate-800">
+    <div className="space-y-1.5 leading-relaxed text-slate-800 dark:text-slate-200">
       {lines.map((line, lIdx) => {
         const trimmed = line.trim();
         if (!trimmed) {
@@ -26,7 +27,7 @@ function FormattedMessageText({ text, isUser }) {
           if (part.startsWith('**') && part.endsWith('**')) {
             const boldText = part.slice(2, -2);
             return (
-              <strong key={pIdx} className="font-semibold text-slate-950">
+              <strong key={pIdx} className="font-semibold text-slate-950 dark:text-white">
                 {boldText}
               </strong>
             );
@@ -381,12 +382,12 @@ export default function SupportBot({ isProducts = false }) {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-4 right-3.5 sm:bottom-6 sm:right-6 w-13 h-13 sm:w-16 sm:h-16 p-3 sm:p-0 bg-gradient-to-tr from-blue-600 to-indigo-600 text-white rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center z-50 group border-2 border-white/20"
+          className="fixed bottom-4 right-3.5 sm:bottom-6 sm:right-6 w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-tr from-blue-600 to-indigo-600 text-white rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center z-50 group border border-white/20"
           aria-label="Open Support Assistant"
         >
           <div className="absolute inset-0 bg-blue-500 rounded-full animate-ping opacity-25 group-hover:opacity-0" />
-          <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7 relative z-10 transition-transform group-hover:rotate-12" />
-          <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 sm:h-4 sm:w-4">
+          <MessageCircle className="w-7 h-7 text-white relative z-10 transition-transform group-hover:scale-110" />
+          <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 sm:h-4 sm:w-4 z-20">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-3.5 w-3.5 sm:h-4 sm:w-4 bg-emerald-500 border-2 border-white" />
           </span>
@@ -396,16 +397,14 @@ export default function SupportBot({ isProducts = false }) {
       {/* Modern Chatbot Window */}
       {isOpen && (
         <div 
-          className={`fixed bottom-3 right-3 sm:bottom-6 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[410px] bg-white rounded-3xl shadow-2xl z-50 flex flex-col overflow-hidden border border-slate-200/80 transition-all duration-300 ${
+          className={`fixed bottom-3 right-3 sm:bottom-6 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[410px] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl z-50 flex flex-col overflow-hidden border border-slate-200/80 dark:border-slate-800 transition-all duration-300 ${
             isMinimized ? 'h-16' : 'h-[520px] sm:h-[580px] max-h-[85vh]'
           }`}
         >
           {/* Header */}
           <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white p-4 flex items-center justify-between shadow-md shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20">
-                <Bot className="w-6 h-6 text-white" />
-              </div>
+              <img src={botAvatar} alt="NV Support Bot" className="w-9 h-9 rounded-full object-cover ring-2 ring-white/30 shadow-sm" />
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="font-bold text-sm sm:text-base leading-tight">NV Support Care</h3>
@@ -436,12 +435,12 @@ export default function SupportBot({ isProducts = false }) {
           {!isMinimized && (
             <>
               {/* Quick Prompt Topic Chips */}
-              <div className="bg-slate-50 border-b border-slate-100 px-3 py-2 overflow-x-auto flex gap-1.5 no-scrollbar shrink-0">
+              <div className="bg-slate-50 dark:bg-slate-900/90 border-b border-slate-100 dark:border-slate-800 px-3 py-2 overflow-x-auto flex gap-1.5 no-scrollbar shrink-0">
                 {QUICK_CHIPS.map((chip, idx) => (
                   <button
                     key={idx}
                     onClick={() => handleQuickChipClick(chip.query)}
-                    className="shrink-0 px-2.5 py-1 bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-600 border border-slate-200 hover:border-blue-300 rounded-full text-xs font-semibold transition-all shadow-2xs whitespace-nowrap active:scale-95 flex items-center gap-1.5"
+                    className="shrink-0 px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-500 rounded-full text-xs font-semibold transition-all shadow-2xs whitespace-nowrap active:scale-95 flex items-center gap-1.5"
                   >
                     <chip.icon className="w-3.5 h-3.5 opacity-70" />
                     {chip.label}
@@ -450,51 +449,51 @@ export default function SupportBot({ isProducts = false }) {
               </div>
 
               {/* Message Feed */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/60 text-slate-800">
+              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/60 dark:bg-slate-950 text-slate-800 dark:text-slate-100">
                 {messages.map((msg) => (
                   <div
                     key={msg.id}
                     className={`flex items-start gap-2.5 ${msg.type === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
                   >
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold ${
-                      msg.type === 'user' 
-                        ? 'bg-indigo-600 text-white' 
-                        : 'bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-xs'
-                    }`}>
-                      {msg.type === 'user' ? <User className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
-                    </div>
+                    {msg.type === 'user' ? (
+                      <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold bg-indigo-600 text-white">
+                        <User className="w-3.5 h-3.5" />
+                      </div>
+                    ) : (
+                      <img src={botAvatar} alt="Bot" className="w-7 h-7 rounded-full object-cover shrink-0" />
+                    )}
 
                     <div
                       className={`max-w-[82%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
                         msg.type === 'user'
                           ? 'bg-blue-600 text-white rounded-tr-none shadow-sm'
-                          : 'bg-white text-slate-900 rounded-tl-none border border-slate-200/80 shadow-xs'
+                          : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-tl-none border border-slate-200/80 dark:border-slate-700 shadow-xs'
                       }`}
                     >
                       <FormattedMessageText text={msg.text} isUser={msg.type === 'user'} />
 
                       {/* Interactive Product Suggestion Cards */}
                       {msg.suggestions && msg.suggestions.length > 0 && (
-                        <div className="mt-3 space-y-2 pt-2 border-t border-slate-100">
-                          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Recommended Genuine Models:</p>
+                        <div className="mt-3 space-y-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+                          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Recommended Genuine Models:</p>
                           {msg.suggestions.map((item, idx) => (
                             <div
                               key={idx}
                               onClick={() => handleSuggestionClick(item.link)}
-                              className="group/item bg-slate-50 hover:bg-blue-50/70 border border-slate-200 hover:border-blue-300 rounded-xl p-2.5 cursor-pointer transition-all flex items-center justify-between gap-2 shadow-2xs"
+                              className="group/item bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50/70 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-500 rounded-xl p-2.5 cursor-pointer transition-all flex items-center justify-between gap-2 shadow-2xs"
                             >
                               <div className="min-w-0">
-                                <p className="font-bold text-slate-900 group-hover/item:text-blue-600 transition-colors text-xs truncate">
+                                <p className="font-bold text-slate-900 dark:text-white group-hover/item:text-blue-600 dark:group-hover/item:text-blue-400 transition-colors text-xs truncate">
                                   {item.name}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
-                                  <span className="text-blue-600 font-extrabold text-xs">{item.price}</span>
-                                  <span className="text-[10px] text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 flex items-center gap-1">
+                                  <span className="text-blue-600 dark:text-blue-400 font-extrabold text-xs">{item.price}</span>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-300 bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 flex items-center gap-1">
                                     <ShieldCheck className="w-3 h-3" /> {item.warranty}
                                   </span>
                                 </div>
                               </div>
-                              <div className="w-7 h-7 rounded-lg bg-white group-hover/item:bg-blue-600 group-hover/item:text-white text-slate-400 flex items-center justify-center shrink-0 border border-slate-200 group-hover/item:border-blue-600 transition-all">
+                              <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 group-hover/item:bg-blue-600 group-hover/item:text-white text-slate-400 dark:text-slate-400 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700 group-hover/item:border-blue-600 transition-all">
                                 <ArrowRight className="w-3.5 h-3.5" />
                               </div>
                             </div>
@@ -502,7 +501,7 @@ export default function SupportBot({ isProducts = false }) {
                         </div>
                       )}
 
-                      <span className={`block text-[10px] mt-1.5 ${msg.type === 'user' ? 'text-blue-200 text-right' : 'text-slate-400'}`}>
+                      <span className={`block text-[10px] mt-1.5 ${msg.type === 'user' ? 'text-blue-200 text-right' : 'text-slate-400 dark:text-slate-500'}`}>
                         {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -511,10 +510,8 @@ export default function SupportBot({ isProducts = false }) {
 
                 {isTyping && (
                   <div className="flex items-start gap-2.5">
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0 text-xs">
-                      <Sparkles className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="bg-white rounded-2xl rounded-tl-none border border-slate-200 px-4 py-3 shadow-xs">
+                    <img src={botAvatar} alt="Bot" className="w-7 h-7 rounded-full object-cover shrink-0" />
+                    <div className="bg-white dark:bg-slate-800 rounded-2xl rounded-tl-none border border-slate-200 dark:border-slate-700 px-4 py-3 shadow-xs">
                       <div className="flex gap-1.5 items-center">
                         <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" />
                         <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce [animation-delay:0.2s]" />
@@ -527,30 +524,30 @@ export default function SupportBot({ isProducts = false }) {
               </div>
 
               {/* Bottom Quick Contact Bar */}
-              <div className="px-4 py-1.5 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
+              <div className="px-4 py-1.5 bg-slate-100 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
                 <div className="flex items-center gap-1.5">
-                  <MapPin className="w-3 h-3 text-blue-600" />
+                  <MapPin className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                   <span className="font-semibold truncate">Ambalangoda Showroom</span>
                 </div>
-                <a href="tel:+94769890079" className="text-blue-600 font-bold hover:underline flex items-center gap-1">
+                <a href="tel:+94769890079" className="text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1">
                   <Phone className="w-3 h-3" /> +94 76 989 0079
                 </a>
               </div>
 
               {/* Input Area */}
-              <div className="p-3 bg-white border-t border-slate-200 shrink-0">
+              <div className="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shrink-0">
                 <form id="support-bot-form" onSubmit={handleSendMessage} className="flex items-center gap-2">
                   <input
                     type="text"
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     placeholder="Ask about smart watches, chargers, delivery..."
-                    className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white text-xs sm:text-sm text-slate-900 transition-all placeholder:text-slate-400 font-medium"
+                    className="flex-1 px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white dark:focus:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium"
                   />
                   <button
                     type="submit"
                     disabled={!inputValue.trim()}
-                    className="w-10 h-10 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl flex items-center justify-center transition-all shadow-md shadow-blue-500/20 active:scale-95 shrink-0"
+                    className="w-10 h-10 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white rounded-xl flex items-center justify-center transition-all shadow-md shadow-blue-500/20 active:scale-95 shrink-0"
                     title="Send Message"
                   >
                     <Send className="w-4 h-4" />

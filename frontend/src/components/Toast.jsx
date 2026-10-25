@@ -9,22 +9,22 @@ export function useToast() {
 
 const toastStyles = {
   success: {
-    bg: 'bg-emerald-50 border-emerald-200',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/80 border-emerald-200 dark:border-emerald-800',
     icon: CheckCircle,
-    iconColor: 'text-emerald-500',
-    text: 'text-emerald-800',
+    iconColor: 'text-emerald-500 dark:text-emerald-400',
+    text: 'text-emerald-800 dark:text-emerald-200',
   },
   error: {
-    bg: 'bg-red-50 border-red-200',
+    bg: 'bg-red-50 dark:bg-rose-950/80 border-red-200 dark:border-rose-800',
     icon: AlertCircle,
-    iconColor: 'text-red-500',
-    text: 'text-red-800',
+    iconColor: 'text-red-500 dark:text-rose-400',
+    text: 'text-red-800 dark:text-rose-200',
   },
   info: {
-    bg: 'bg-blue-50 border-blue-200',
+    bg: 'bg-blue-50 dark:bg-blue-950/80 border-blue-200 dark:border-blue-800',
     icon: Info,
-    iconColor: 'text-primary',
-    text: 'text-blue-800',
+    iconColor: 'text-primary dark:text-blue-400',
+    text: 'text-blue-800 dark:text-blue-200',
   },
 };
 

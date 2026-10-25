@@ -25,17 +25,17 @@ export default function Wishlist() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-12">
         <div className="mb-6 sm:mb-10">
           <span className="text-accent font-bold text-xs tracking-widest uppercase mb-1 sm:mb-2 block">Saved Items</span>
-          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 mb-1.5 sm:mb-2">My Wishlist</h1>
-          <p className="text-slate-500 text-xs sm:text-base">Items you've saved for later. Don't let them sell out!</p>
+          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white mb-1.5 sm:mb-2">My Wishlist</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-base">Items you've saved for later. Don't let them sell out!</p>
         </div>
 
         {wishlist.length === 0 ? (
-          <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-100 p-8 sm:p-16 text-center max-w-xl mx-auto shadow-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-800 p-8 sm:p-16 text-center max-w-xl mx-auto shadow-sm">
             <div className="w-16 h-16 sm:w-20 sm:h-20 bg-accent/10 text-accent rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-4 sm:mb-6">
               <Heart className="w-8 h-8 sm:w-10 sm:h-10" />
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-2">Your Wishlist is Empty</h2>
-            <p className="text-slate-500 text-xs sm:text-sm mb-6 sm:mb-8 max-w-xs mx-auto">Browse our collection and save the ones you love.</p>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mb-2">Your Wishlist is Empty</h2>
+            <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mb-6 sm:mb-8 max-w-xs mx-auto">Browse our collection and save the ones you love.</p>
             <Link to="/products" className="btn-primary inline-flex text-xs sm:text-sm py-2.5 sm:py-3 px-5 sm:px-6">
               Browse Products <ArrowRight className="w-4 h-4" />
             </Link>
@@ -46,13 +46,13 @@ export default function Wishlist() {
               <div key={item.id} className="card-premium group relative flex flex-col p-3 sm:p-5">
                 <button
                   onClick={() => handleRemove(item)}
-                  className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 z-10 p-1.5 sm:p-2 bg-white/90 backdrop-blur rounded-full shadow-md text-slate-400 hover:text-red-500 transition-all"
+                  className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 z-10 p-1.5 sm:p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur rounded-full shadow-md text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-all"
                   title="Remove from wishlist"
                 >
                   <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
 
-                <div className="relative overflow-hidden rounded-xl mb-3 sm:mb-4 bg-slate-100 aspect-square">
+                <div className="relative overflow-hidden rounded-xl mb-3 sm:mb-4 bg-slate-100 dark:bg-slate-800 aspect-square">
                   <img
                     src={item.image}
                     alt={item.name}
@@ -67,13 +67,13 @@ export default function Wishlist() {
 
                 <div className="flex-1 flex flex-col justify-between">
                   <div>
-                    <span className="text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">{item.category}</span>
-                    <h3 className="font-bold text-slate-900 text-xs sm:text-sm mt-0.5 mb-2 sm:mb-3 line-clamp-2">{item.name}</h3>
+                    <span className="text-[10px] sm:text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{item.category}</span>
+                    <h3 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm mt-0.5 mb-2 sm:mb-3 line-clamp-2">{item.name}</h3>
                   </div>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 mb-3 sm:mb-4">
-                    <span className="text-sm sm:text-xl font-black text-slate-900">LKR {item.price.toLocaleString()}</span>
+                    <span className="text-sm sm:text-xl font-black text-slate-900 dark:text-white">LKR {item.price.toLocaleString()}</span>
                     {item.originalPrice && (
-                      <span className="text-[10px] sm:text-xs text-slate-400 line-through">LKR {item.originalPrice.toLocaleString()}</span>
+                      <span className="text-[10px] sm:text-xs text-slate-400 dark:text-slate-500 line-through">LKR {item.originalPrice.toLocaleString()}</span>
                     )}
                   </div>
                 </div>
