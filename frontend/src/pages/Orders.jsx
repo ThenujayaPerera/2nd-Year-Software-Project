@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, Clock, Truck, CheckCircle, AlertCircle, ShoppingBag, ArrowRight, ShieldCheck, MessageSquare, Download, Star, X } from 'lucide-react';
 import Layout from '../components/Layout';
+import OrderTrackingStepper from '../components/OrderTrackingStepper';
 import { useAuthStore } from '../store';
 import { downloadDirectInvoicePdf } from '../utils/invoicePdf';
 import { API_BASE_URL, reviewAPI } from '../services/api';
@@ -140,24 +141,24 @@ export default function Orders() {
   }, [user?.email, fetchOrders, fetchUserReviews]);
 
   const statusColors = {
-    PLACED: 'bg-blue-100 text-blue-800 border-blue-200',
-    PROCESSING: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-    SHIPPED: 'bg-purple-100 text-purple-800 border-purple-200',
-    DELIVERED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    PENDING: 'bg-amber-100 text-amber-800 border-amber-200',
-    CANCELLED: 'bg-red-100 text-red-800 border-red-200',
+    PLACED: 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+    PROCESSING: 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+    SHIPPED: 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+    DELIVERED: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+    PENDING: 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+    CANCELLED: 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 border-red-200 dark:border-red-800',
   };
 
   return (
     <Layout>
-      <div className="min-h-screen bg-slate-50 py-6 sm:py-12 px-3 sm:px-6">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-6 sm:py-12 px-3 sm:px-6">
         <div className="max-w-5xl mx-auto">
           {/* Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-6 sm:mb-10">
             <div>
               <div className="flex items-center gap-3">
-                <span className="text-blue-600 font-bold text-[11px] sm:text-xs tracking-widest uppercase">NVSHOP.LK ORDERS</span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="text-blue-600 dark:text-blue-400 font-bold text-[11px] sm:text-xs tracking-widest uppercase">NVSHOP.LK ORDERS</span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -165,8 +166,8 @@ export default function Orders() {
                   Live Tracking Active
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-black text-slate-900 mt-0.5 sm:mt-1">My Orders & Tracking</h1>
-              <p className="text-slate-500 text-xs sm:text-sm">Real-time status updates and order history</p>
+              <h1 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white mt-0.5 sm:mt-1">My Orders & Tracking</h1>
+              <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm">Real-time status updates and order history</p>
             </div>
             <Link
               to="/products"
@@ -177,13 +178,13 @@ export default function Orders() {
           </div>
 
           {!isAuthenticated && !user ? (
-            <div className="bg-white rounded-3xl p-10 text-center border border-slate-100 shadow-sm max-w-xl mx-auto space-y-6">
-              <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-100 dark:border-slate-800 shadow-sm max-w-xl mx-auto space-y-6">
+              <div className="w-16 h-16 bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mx-auto">
                 <Package className="w-8 h-8" />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-slate-900 mb-2">Track Your Orders</h2>
-                <p className="text-slate-600 text-sm">Please log in to view your placed orders, tracking numbers, and warranty details.</p>
+                <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Track Your Orders</h2>
+                <p className="text-slate-600 dark:text-slate-400 text-sm">Please log in to view your placed orders, tracking numbers, and warranty details.</p>
               </div>
               <div className="flex flex-col sm:flex-row justify-center gap-3">
                 <Link
@@ -194,7 +195,7 @@ export default function Orders() {
                 </Link>
                 <button
                   onClick={handleDemoUser}
-                  className="px-6 py-3 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-50 transition-all"
+                  className="px-6 py-3 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all"
                 >
                   Preview as Guest
                 </button>
@@ -203,20 +204,20 @@ export default function Orders() {
           ) : loading ? (
             <div className="space-y-4">
               {[1, 2].map((i) => (
-                <div key={i} className="bg-white rounded-3xl p-8 border border-slate-100 animate-pulse space-y-4">
-                  <div className="h-4 bg-slate-200 rounded w-1/4" />
-                  <div className="h-10 bg-slate-100 rounded" />
+                <div key={i} className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-100 dark:border-slate-800 animate-pulse space-y-4">
+                  <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/4" />
+                  <div className="h-10 bg-slate-100 dark:bg-slate-800/60 rounded" />
                 </div>
               ))}
             </div>
           ) : orders.length === 0 ? (
-            <div className="bg-white rounded-3xl p-12 text-center border border-slate-100 shadow-sm space-y-6">
-              <div className="w-20 h-20 bg-slate-100 text-slate-400 rounded-3xl flex items-center justify-center mx-auto">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-slate-100 dark:border-slate-800 shadow-sm space-y-6">
+              <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 rounded-3xl flex items-center justify-center mx-auto">
                 <ShoppingBag className="w-10 h-10" />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-slate-900 mb-2">No Orders Placed Yet</h2>
-                <p className="text-slate-500 text-sm max-w-md mx-auto">You haven't made any purchases with account {user?.email}. Browse our official collection to place your first order!</p>
+                <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">No Orders Placed Yet</h2>
+                <p className="text-slate-500 dark:text-slate-400 text-sm max-w-md mx-auto">You haven't made any purchases with account {user?.email}. Browse our official collection to place your first order!</p>
               </div>
               <Link
                 to="/products"
@@ -228,23 +229,23 @@ export default function Orders() {
           ) : (
             <div className="space-y-6">
               {orders.map((order) => (
-                <div key={order.id} className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-slate-100 shadow-sm space-y-4 sm:space-y-6 transition-all hover:shadow-md">
+                <div key={order.id} className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-slate-100 dark:border-slate-800 shadow-sm space-y-4 sm:space-y-6 transition-all hover:shadow-md hover:border-blue-200 dark:hover:border-slate-700">
                   {/* Order Header */}
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 pb-4 sm:pb-6 border-b border-slate-100">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 pb-4 sm:pb-6 border-b border-slate-100 dark:border-slate-800">
                     <div>
                       <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                        <span className="text-base sm:text-lg font-black text-slate-900 font-mono">{order.orderNumber}</span>
-                        <span className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase border ${statusColors[order.status] || 'bg-slate-100 text-slate-800'}`}>
+                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white font-mono">{order.orderNumber}</span>
+                        <span className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase border ${statusColors[order.status] || 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'}`}>
                           {order.status}
                         </span>
                       </div>
-                      <p className="text-[11px] sm:text-xs text-slate-400 mt-1">Placed on {new Date(order.createdAt || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
+                      <p className="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 mt-1">Placed on {new Date(order.createdAt || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
                     </div>
 
                     <div className="sm:text-right">
-                      <p className="text-[11px] sm:text-xs text-slate-400 font-medium">Total Amount</p>
-                      <p className="text-lg sm:text-xl font-black text-blue-600">LKR {order.totalAmount?.toLocaleString()}</p>
-                      <div className="text-[11px] text-slate-500 font-medium mt-0.5 space-x-1.5">
+                      <p className="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 font-medium">Total Amount</p>
+                      <p className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400">LKR {order.totalAmount?.toLocaleString()}</p>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5 space-x-1.5">
                         <span>Subtotal: LKR {(order.subtotal || 0).toLocaleString()}</span>
                         <span>•</span>
                         <span>VAT: LKR {(order.tax || 0).toLocaleString()}</span>
@@ -254,53 +255,17 @@ export default function Orders() {
                     </div>
                   </div>
 
-                  {/* Status Progress Bar */}
-                  <div className="bg-slate-50 rounded-2xl p-3.5 sm:p-5 border border-slate-100">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-1 mb-2.5">
-                      <span className="font-bold text-slate-800">
-                        {order.status === 'PENDING' ? 'Awaiting Store Review & Confirmation' :
-                         order.status === 'PLACED' ? 'Order Confirmed & Placed' :
-                         order.status === 'PROCESSING' ? 'Order In Processing & Quality Inspection' :
-                         order.status === 'SHIPPED' ? 'Package On The Way (In Transit)' :
-                         order.status === 'DELIVERED' ? 'Delivered to Customer Destination' :
-                         'Status: ' + order.status}
-                      </span>
-                      {order.status === 'PENDING' && (
-                        <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 w-fit">
-                          Tracking line activates once store confirms order
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-4 gap-1 text-[10px] sm:text-xs font-bold text-slate-400 mb-2 text-center">
-                      <span className={['PLACED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) ? 'text-blue-600 font-black' : ''}>
-                        {['PLACED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) ? '✓ 1. Placed' : '1. Placed'}
-                      </span>
-                      <span className={['PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) ? 'text-blue-600 font-black' : ''}>
-                        {['PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) ? '✓ 2. Processing' : '2. Processing'}
-                      </span>
-                      <span className={['SHIPPED', 'DELIVERED'].includes(order.status) ? 'text-purple-600 font-black' : ''}>
-                        {['SHIPPED', 'DELIVERED'].includes(order.status) ? '✓ 3. On Way' : '3. On Way'}
-                      </span>
-                      <span className={order.status === 'DELIVERED' ? 'text-emerald-600 font-black' : ''}>
-                        {order.status === 'DELIVERED' ? '✓ 4. Delivered' : '4. Delivered'}
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-200 h-1.5 sm:h-2 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-500 ${
-                          order.status === 'DELIVERED' ? 'w-full bg-emerald-600' :
-                          order.status === 'SHIPPED' ? 'w-3/4 bg-purple-600' :
-                          order.status === 'PROCESSING' ? 'w-1/2 bg-blue-600' :
-                          order.status === 'PLACED' ? 'w-1/4 bg-blue-500' : 'w-0'
-                        }`}
-                      />
-                    </div>
-                  </div>
+                  {/* Visual Order Tracking Stepper Timeline */}
+                  <OrderTrackingStepper
+                    status={order.status}
+                    orderNumber={order.orderNumber}
+                    createdAt={order.createdAt}
+                    courier={order.courier}
+                  />
 
                   {/* Items List */}
                   <div className="space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Order Items</h4>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Order Items</h4>
                     <div className="space-y-2">
                       {order.items?.map((item) => {
                         const existingReview = userReviews.find(
@@ -308,26 +273,26 @@ export default function Orders() {
                         );
 
                         return (
-                          <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50/50 border border-slate-100">
+                          <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50/50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
                             <div className="flex items-center gap-3">
                               {item.productImage && (
-                                <img src={item.productImage} alt={item.productName} className="w-12 h-12 object-contain bg-white rounded-xl p-1 border border-slate-100" />
+                                <img src={item.productImage} alt={item.productName} className="w-12 h-12 object-contain bg-white dark:bg-slate-800 rounded-xl p-1 border border-slate-100 dark:border-slate-700" />
                               )}
                               <div>
-                                <p className="font-bold text-sm text-slate-900 line-clamp-1">{item.productName}</p>
-                                <p className="text-xs text-slate-500">Qty: {item.quantity} × LKR {item.price?.toLocaleString()}</p>
+                                <p className="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">{item.productName}</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Qty: {item.quantity} × LKR {item.price?.toLocaleString()}</p>
                               </div>
                             </div>
 
                             <div className="flex items-center justify-between sm:justify-end gap-3">
-                              <span className="font-bold text-sm text-slate-900">LKR {item.subtotal?.toLocaleString()}</span>
+                              <span className="font-bold text-sm text-slate-900 dark:text-white">LKR {item.subtotal?.toLocaleString()}</span>
 
                               {order.status === 'DELIVERED' && (
                                 existingReview ? (
                                   <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border ${
-                                    existingReview.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                                    existingReview.status === 'REJECTED' ? 'bg-rose-50 text-rose-700 border-rose-200' :
-                                    'bg-amber-50 text-amber-700 border-amber-200'
+                                    existingReview.status === 'APPROVED' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' :
+                                    existingReview.status === 'REJECTED' ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800' :
+                                    'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800'
                                   }`}>
                                     <Star className="w-3.5 h-3.5 fill-current" />
                                     {existingReview.status === 'APPROVED' ? 'Review Approved' :
@@ -352,15 +317,15 @@ export default function Orders() {
                   </div>
 
                   {/* Order Footer & Delivery Info */}
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-4 border-t border-slate-100 text-xs text-slate-600">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
                     <div>
-                      <p><strong>Delivery Address:</strong> {order.shippingAddress}, {order.city}</p>
-                      <p><strong>Payment:</strong> {order.paymentMethod} ({order.paymentStatus})</p>
+                      <p><strong className="text-slate-800 dark:text-slate-200">Delivery Address:</strong> {order.shippingAddress}, {order.city}</p>
+                      <p><strong className="text-slate-800 dark:text-slate-200">Payment:</strong> {order.paymentMethod} ({order.paymentStatus})</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => downloadDirectInvoicePdf(order, user)}
-                        className="px-4 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-4 py-2 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                       >
                         <Download className="w-4 h-4" /> Download Invoice
                       </button>
@@ -368,7 +333,7 @@ export default function Orders() {
                         href="https://wa.me/94769890079"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold rounded-xl transition-all flex items-center gap-1.5"
+                        className="px-4 py-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 font-bold rounded-xl transition-all flex items-center gap-1.5"
                       >
                         <MessageSquare className="w-4 h-4" /> WhatsApp Support
                       </a>
@@ -384,15 +349,15 @@ export default function Orders() {
       {/* Rate & Review Modal */}
       {reviewModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-150">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-800 animate-in fade-in zoom-in duration-150">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600">Verified Customer Review</span>
-                <h3 className="text-lg font-black text-slate-900">Rate & Review Product</h3>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Verified Customer Review</span>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">Rate & Review Product</h3>
               </div>
               <button
                 onClick={() => setReviewModal(null)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -400,19 +365,19 @@ export default function Orders() {
 
             <form onSubmit={handleSubmitReview} className="space-y-4 mt-4">
               {/* Product preview */}
-              <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-100">
+              <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800/70 rounded-2xl border border-slate-100 dark:border-slate-700">
                 {reviewModal.item.productImage && (
-                  <img src={reviewModal.item.productImage} alt={reviewModal.item.productName} className="w-12 h-12 object-contain bg-white rounded-xl p-1 border border-slate-100" />
+                  <img src={reviewModal.item.productImage} alt={reviewModal.item.productName} className="w-12 h-12 object-contain bg-white dark:bg-slate-800 rounded-xl p-1 border border-slate-100 dark:border-slate-700" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-bold text-sm text-slate-900 truncate">{reviewModal.item.productName}</h4>
-                  <p className="text-[11px] text-slate-500 font-mono">Order: {reviewModal.order.orderNumber} • Delivered</p>
+                  <h4 className="font-bold text-sm text-slate-900 dark:text-white truncate">{reviewModal.item.productName}</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Order: {reviewModal.order.orderNumber} • Delivered</p>
                 </div>
               </div>
 
               {/* Rating Star Selector */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Overall Rating</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Overall Rating</label>
                 <div className="flex items-center gap-2">
                   {[1, 2, 3, 4, 5].map((star) => {
                     const active = (reviewHoverRating || reviewRating) >= star;
@@ -423,14 +388,14 @@ export default function Orders() {
                         onMouseEnter={() => setReviewHoverRating(star)}
                         onMouseLeave={() => setReviewHoverRating(0)}
                         onClick={() => setReviewRating(star)}
-                        className="p-1 text-slate-300 hover:scale-110 transition-transform cursor-pointer"
+                        className="p-1 text-slate-300 dark:text-slate-600 hover:scale-110 transition-transform cursor-pointer"
                         aria-label={`${star} star`}
                       >
-                        <Star className={`w-8 h-8 ${active ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`} />
+                        <Star className={`w-8 h-8 ${active ? 'fill-amber-400 text-amber-400' : 'text-slate-300 dark:text-slate-600'}`} />
                       </button>
                     );
                   })}
-                  <span className="text-xs font-bold text-slate-600 ml-2">
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-300 ml-2">
                     {(reviewHoverRating || reviewRating) === 5 ? '5 Stars - Excellent' :
                      (reviewHoverRating || reviewRating) === 4 ? '4 Stars - Very Good' :
                      (reviewHoverRating || reviewRating) === 3 ? '3 Stars - Good' :
@@ -442,7 +407,7 @@ export default function Orders() {
 
               {/* Comment textarea */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   Your Comment & Feedback
                 </label>
                 <textarea
@@ -450,22 +415,22 @@ export default function Orders() {
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
                   placeholder="Write your honest thoughts about product quality, performance, packaging, or delivery experience..."
-                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all resize-none"
+                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-2xl focus:bg-white dark:focus:bg-slate-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all resize-none"
                   required
                 />
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                   Note: All reviews are moderated and verified before appearing publicly on the product and testimonials pages.
                 </p>
               </div>
 
               {reviewError && (
-                <div className="p-3 bg-red-50 text-red-700 text-xs font-semibold rounded-xl border border-red-200">
+                <div className="p-3 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 text-xs font-semibold rounded-xl border border-red-200 dark:border-red-800">
                   {reviewError}
                 </div>
               )}
 
               {reviewSuccess && (
-                <div className="p-3 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-xl border border-emerald-200">
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded-xl border border-emerald-200 dark:border-emerald-800">
                   {reviewSuccess}
                 </div>
               )}
@@ -474,7 +439,7 @@ export default function Orders() {
                 <button
                   type="button"
                   onClick={() => setReviewModal(null)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
                 >
                   Cancel
                 </button>
