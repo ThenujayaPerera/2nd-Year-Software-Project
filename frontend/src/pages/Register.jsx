@@ -8,6 +8,32 @@ import Layout from '../components/Layout';
 import { useAuthStore } from '../store';
 import { authAPI, API_BASE_URL } from '../services/api';
 
+const SRI_LANKA_PROVINCES_DISTRICTS = {
+  'Western': ['Colombo', 'Gampaha', 'Kalutara'],
+  'Central': ['Kandy', 'Matale', 'Nuwara Eliya'],
+  'Southern': ['Galle', 'Matara', 'Hambantota'],
+  'Northern': ['Jaffna', 'Kilinochchi', 'Mannar', 'Mullaitivu', 'Vavuniya'],
+  'Eastern': ['Batticaloa', 'Ampara', 'Trincomalee'],
+  'North Western': ['Kurunegala', 'Puttalam'],
+  'North Central': ['Anuradhapura', 'Polonnaruwa'],
+  'Uva': ['Badulla', 'Monaragala'],
+  'Sabaragamuwa': ['Ratnapura', 'Kegalle'],
+};
+
+const ALL_PROVINCES = Object.keys(SRI_LANKA_PROVINCES_DISTRICTS);
+
+const DISTRICT_TO_PROVINCE = {};
+Object.entries(SRI_LANKA_PROVINCES_DISTRICTS).forEach(([province, districts]) => {
+  districts.forEach((district) => {
+    DISTRICT_TO_PROVINCE[district.toLowerCase()] = {
+      districtName: district,
+      provinceName: province,
+    };
+  });
+});
+
+const ALL_DISTRICTS = Object.values(SRI_LANKA_PROVINCES_DISTRICTS).flat().sort();
+
 export default function Register() {
   const navigate = useNavigate();
   const { login } = useAuthStore();
@@ -39,6 +65,13 @@ export default function Register() {
   const [canResend, setCanResend] = useState(false);
   const inputRefs = useRef([]);
 
+  const matchedProvKey = ALL_PROVINCES.find(
+    (p) => p.toLowerCase() === (formData.province || '').trim().toLowerCase()
+  );
+  const suggestedDistricts = matchedProvKey
+    ? SRI_LANKA_PROVINCES_DISTRICTS[matchedProvKey]
+    : ALL_DISTRICTS;
+
   // Countdown timer for Resend OTP
   useEffect(() => {
     let interval;
@@ -65,12 +98,27 @@ export default function Register() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }));
+
+    if (name === 'district') {
+      const match = DISTRICT_TO_PROVINCE[value.trim().toLowerCase()];
+      setFormData((prev) => ({
+        ...prev,
+        district: value,
+        province: match ? match.provinceName : prev.province,
+      }));
+      if (match && errors.province) {
+        setErrors((prev) => ({ ...prev, district: '', province: '' }));
+      } else if (errors.district) {
+        setErrors((prev) => ({ ...prev, district: '' }));
+      }
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: type === 'checkbox' ? checked : value,
+      }));
+      if (errors[name]) {
+        setErrors((prev) => ({ ...prev, [name]: '' }));
+      }
     }
   };
 
@@ -182,9 +230,9 @@ export default function Register() {
 
   return (
     <Layout>
-      <div className="min-h-[calc(100vh-10rem)] bg-gradient-to-br from-slate-50 to-slate-100 py-6 sm:py-12 px-3 sm:px-6 lg:px-8 flex items-center justify-center">
+      <div className="min-h-[calc(100vh-10rem)] bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 py-6 sm:py-12 px-3 sm:px-6 lg:px-8 flex items-center justify-center">
         <div className="max-w-4xl w-full mx-auto">
-          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden border border-slate-100 dark:border-slate-800">
             <div className="grid md:grid-cols-2">
             
             {/* Left Column: Brand Hero & Benefits */}
@@ -234,16 +282,16 @@ export default function Register() {
                 <div className="space-y-5 sm:space-y-6 animate-in fade-in zoom-in-95">
                   
                   {/* Email & SMS Dispatch Banner */}
-                  <div className="p-3.5 sm:p-4 bg-blue-50/70 border border-blue-200/80 rounded-2xl space-y-2">
-                    <div className="flex items-center gap-2 text-xs font-bold text-blue-900">
-                      <Mail className="w-4 h-4 text-blue-600 shrink-0" />
+                  <div className="p-3.5 sm:p-4 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 rounded-2xl space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-blue-900 dark:text-blue-300">
+                      <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                       <span>Verification Code Sent via Email & SMS</span>
                     </div>
                     
-                    <div className="text-[11px] text-slate-600 space-y-0.5 pl-6">
-                      <p>📧 Email: <strong className="text-slate-900 font-mono">{formData.email}</strong></p>
+                    <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 pl-6">
+                      <p>📧 Email: <strong className="text-slate-900 dark:text-white font-mono">{formData.email}</strong></p>
                       {formData.phone && (
-                        <p>📱 Mobile: <strong className="text-slate-900 font-mono">+94 {formData.phone}</strong></p>
+                        <p>📱 Mobile: <strong className="text-slate-900 dark:text-white font-mono">+94 {formData.phone}</strong></p>
                       )}
                     </div>
 
@@ -251,21 +299,21 @@ export default function Register() {
                       href="https://mail.google.com"
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-600 hover:text-blue-800 pl-6 hover:underline"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 pl-6 hover:underline"
                     >
                       <Inbox className="w-3.5 h-3.5" /> Open Gmail Inbox <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
 
                   <div className="text-center">
-                    <h3 className="text-xl sm:text-2xl font-black text-slate-900">Enter Verification Code</h3>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">Enter Verification Code</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                       Enter the 6-digit code received on your Email or SMS
                     </p>
                   </div>
 
                   {otpError && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs font-bold text-center">
+                    <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-700 dark:text-red-300 text-xs font-bold text-center">
                       {otpError}
                     </div>
                   )}
@@ -282,7 +330,7 @@ export default function Register() {
                           value={digit}
                           onChange={(e) => handleOtpDigitChange(index, e.target.value)}
                           onKeyDown={(e) => handleKeyDown(index, e)}
-                          className="w-9 h-11 sm:w-12 sm:h-14 text-center text-lg sm:text-xl font-black rounded-xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none focus:ring-2 sm:focus:ring-4 focus:ring-blue-500/10 bg-slate-50 text-slate-900 transition-all font-mono"
+                          className="w-9 h-11 sm:w-12 sm:h-14 text-center text-lg sm:text-xl font-black rounded-xl border-2 border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none focus:ring-2 sm:focus:ring-4 focus:ring-blue-500/10 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white transition-all font-mono"
                         />
                       ))}
                     </div>
@@ -290,23 +338,23 @@ export default function Register() {
                     <button
                       type="submit"
                       disabled={loading || otpDigits.join('').length !== 6}
-                      className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2"
+                      className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2"
                     >
                       {loading ? 'Verifying Code...' : 'Verify Email & Activate Account'}
                     </button>
 
-                    <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
                       <span>Didn't receive email code?</span>
                       {canResend ? (
                         <button
                           type="button"
                           onClick={handleResendOtp}
-                          className="font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                          className="font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-1"
                         >
                           <RefreshCw className="w-3.5 h-3.5" /> Resend Code
                         </button>
                       ) : (
-                        <span className="font-bold text-slate-400">Resend in {resendTimer}s</span>
+                        <span className="font-bold text-slate-400 dark:text-slate-500">Resend in {resendTimer}s</span>
                       )}
                     </div>
                   </form>
@@ -315,51 +363,51 @@ export default function Register() {
                 /* STAGE 1: SIGNUP REGISTRATION FORM */
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <h3 className="text-2xl font-black text-slate-900">Create Account</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <h3 className="text-2xl font-black text-slate-900 dark:text-white">Create Account</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       Register to receive an Email & SMS verification code
                     </p>
                   </div>
 
                   {errors.server && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs font-bold">
+                    <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-red-700 dark:text-red-300 text-xs font-bold">
                       {errors.server}
                     </div>
                   )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">First Name</label>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">First Name</label>
                       <input
                         type="text"
                         name="firstName"
                         value={formData.firstName}
                         onChange={handleChange}
                         placeholder="Mayantha"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                       />
-                      {errors.firstName && <p className="text-[10px] text-red-600 mt-0.5">{errors.firstName}</p>}
+                      {errors.firstName && <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">{errors.firstName}</p>}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">Last Name</label>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Last Name</label>
                       <input
                         type="text"
                         name="lastName"
                         value={formData.lastName}
                         onChange={handleChange}
                         placeholder="Nawarathna"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                       />
-                      {errors.lastName && <p className="text-[10px] text-red-600 mt-0.5">{errors.lastName}</p>}
+                      {errors.lastName && <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">{errors.lastName}</p>}
                     </div>
                   </div>
 
                   {/* Email Input (Primary Verification Method) */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1 flex items-center justify-between">
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center justify-between">
                       <span>Email Address (For Verification Code)</span>
-                      <span className="text-[10px] text-blue-600 font-semibold">Required for OTP</span>
+                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">Required for OTP</span>
                     </label>
                     <div className="relative flex items-center">
                       <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
@@ -369,20 +417,20 @@ export default function Register() {
                         value={formData.email}
                         onChange={handleChange}
                         placeholder="yourname@gmail.com"
-                        className="w-full pl-10 pr-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                        className="w-full pl-10 pr-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                       />
                     </div>
-                    {errors.email && <p className="text-[10px] text-red-600 mt-0.5">{errors.email}</p>}
+                    {errors.email && <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">{errors.email}</p>}
                   </div>
 
                   {/* Phone Number Field with Sri Lanka +94 Country Prefix */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1 flex items-center justify-between">
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center justify-between">
                       <span>Mobile Phone Number (Optional SMS OTP)</span>
-                      <span className="text-[10px] text-slate-400">Sri Lanka</span>
+                      <span className="text-[10px] text-slate-400 dark:text-slate-500">Sri Lanka</span>
                     </label>
                     <div className="relative flex items-center">
-                      <div className="absolute left-3 flex items-center gap-1 text-xs font-bold text-slate-600 pointer-events-none">
+                      <div className="absolute left-3 flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300 pointer-events-none">
                         <span>🇱🇰</span>
                         <span>+94</span>
                       </div>
@@ -392,38 +440,38 @@ export default function Register() {
                         value={formData.phone}
                         onChange={handleChange}
                         placeholder="76 989 0079"
-                        className="w-full pl-16 pr-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50 font-mono"
+                        className="w-full pl-16 pr-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 font-mono"
                       />
                     </div>
-                    {errors.phone && <p className="text-[10px] text-red-600 mt-0.5">{errors.phone}</p>}
+                    {errors.phone && <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">{errors.phone}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Street Address</label>
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Street Address</label>
                     <input
                       type="text"
                       name="address"
                       value={formData.address}
                       onChange={handleChange}
                       placeholder="House / street / village"
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">City / Town</label>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">City / Town</label>
                       <input
                         type="text"
                         name="city"
                         value={formData.city}
                         onChange={handleChange}
                         placeholder="Ambalangoda"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">Postal Code</label>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Postal Code</label>
                       <input
                         type="text"
                         name="postalCode"
@@ -431,79 +479,95 @@ export default function Register() {
                         onChange={handleChange}
                         placeholder="80300"
                         maxLength={10}
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">District</label>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">District</label>
                       <input
                         type="text"
                         name="district"
+                        list="sl-districts"
+                        autoComplete="off"
                         value={formData.district}
                         onChange={handleChange}
                         placeholder="Galle"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                       />
+                      <datalist id="sl-districts">
+                        {suggestedDistricts.map((district) => (
+                          <option key={district} value={district} />
+                        ))}
+                      </datalist>
+                      {errors.district && <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">{errors.district}</p>}
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">Province</label>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Province</label>
                       <input
                         type="text"
                         name="province"
+                        list="sl-provinces"
+                        autoComplete="off"
                         value={formData.province}
                         onChange={handleChange}
                         placeholder="Southern"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                       />
+                      <datalist id="sl-provinces">
+                        {ALL_PROVINCES.map((province) => (
+                          <option key={province} value={province} />
+                        ))}
+                      </datalist>
+                      {errors.province && <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">{errors.province}</p>}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Password</label>
                       <input
                         type={showPassword ? 'text' : 'password'}
                         name="password"
                         value={formData.password}
                         onChange={handleChange}
                         placeholder="••••••••"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                       />
-                      {errors.password && <p className="text-[10px] text-red-600 mt-0.5">{errors.password}</p>}
+                      {errors.password && <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">{errors.password}</p>}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">Confirm Password</label>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Confirm Password</label>
                       <input
                         type={showPassword ? 'text' : 'password'}
                         name="confirmPassword"
                         value={formData.confirmPassword}
                         onChange={handleChange}
                         placeholder="••••••••"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                       />
-                      {errors.confirmPassword && <p className="text-[10px] text-red-600 mt-0.5">{errors.confirmPassword}</p>}
+                      {errors.confirmPassword && <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">{errors.confirmPassword}</p>}
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between text-xs pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer text-slate-600">
+                    <label className="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300">
                       <input
                         type="checkbox"
                         name="agreeTerms"
                         checked={formData.agreeTerms}
                         onChange={handleChange}
-                        className="rounded text-blue-600 focus:ring-blue-500"
+                        className="rounded text-blue-600 focus:ring-blue-500 dark:bg-slate-800 dark:border-slate-700"
                       />
-                      <span>I agree to the <Link to="/terms-conditions" className="text-blue-600 underline">Terms</Link> & <Link to="/privacy-policy" className="text-blue-600 underline">Privacy</Link></span>
+                      <span>I agree to the <Link to="/terms-conditions" className="text-blue-600 dark:text-blue-400 underline">Terms</Link> & <Link to="/privacy-policy" className="text-blue-600 dark:text-blue-400 underline">Privacy</Link></span>
                     </label>
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="text-slate-500 hover:text-slate-800"
+                      className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -512,15 +576,15 @@ export default function Register() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 mt-2"
+                    className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 mt-2"
                   >
                     {loading ? 'Sending Email Verification Code...' : 'Register & Send Verification Code'}
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
-                  <p className="text-center text-xs text-slate-500 pt-2">
+                  <p className="text-center text-xs text-slate-500 dark:text-slate-400 pt-2">
                     Already have an account?{' '}
-                    <Link to="/login" className="font-bold text-blue-600 hover:underline">
+                    <Link to="/login" className="font-bold text-blue-600 dark:text-blue-400 hover:underline">
                       Sign In here
                     </Link>
                   </p>

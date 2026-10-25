@@ -151,8 +151,8 @@ export default function Login() {
 
   return (
     <Layout>
-      <div className="min-h-[calc(100vh-10rem)] flex items-center justify-center py-8 sm:py-16 px-3 sm:px-6 bg-slate-50">
-        <div className="w-full max-w-5xl bg-white rounded-2xl sm:rounded-[2rem] border border-slate-100 shadow-xl sm:shadow-2xl overflow-hidden grid md:grid-cols-2">
+      <div className="min-h-[calc(100vh-10rem)] flex items-center justify-center py-8 sm:py-16 px-3 sm:px-6 bg-slate-50 dark:bg-slate-950">
+        <div className="w-full max-w-5xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-xl sm:shadow-2xl overflow-hidden grid md:grid-cols-2">
           {/* Visual Brand Side */}
           <div className="hidden md:flex flex-col justify-between p-12 lg:p-16 bg-gradient-to-br from-blue-600 to-indigo-800 text-white relative">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.1),transparent)]" />
@@ -187,8 +187,8 @@ export default function Login() {
             {/* Header section based on mode */}
             {mode === 'login' && (
               <div className="mb-6 sm:mb-8">
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mb-1.5 sm:mb-2">Account Login</h1>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium">Enter your email and password to log in.</p>
+                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mb-1.5 sm:mb-2">Account Login</h1>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Enter your email and password to log in.</p>
               </div>
             )}
 
@@ -200,12 +200,12 @@ export default function Login() {
                     resetFormState();
                     setMode('login');
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 mb-3 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 mb-3 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" /> Back to Login
                 </button>
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mb-1.5 sm:mb-2">Forgot Password</h1>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium">
+                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mb-1.5 sm:mb-2">Forgot Password</h1>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
                   Enter your registered email address and we will dispatch a 6-digit verification PIN to your inbox.
                 </p>
               </div>
@@ -219,13 +219,13 @@ export default function Login() {
                     resetFormState();
                     setMode('login');
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 mb-3 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 mb-3 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" /> Back to Login
                 </button>
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mb-1.5 sm:mb-2">Set New Password</h1>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                  Enter the 6-digit PIN sent to <span className="font-bold text-slate-700">{email}</span> and specify your new password twice.
+                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mb-1.5 sm:mb-2">Set New Password</h1>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+                  Enter the 6-digit PIN sent to <span className="font-bold text-slate-700 dark:text-slate-200">{email}</span> and specify your new password twice.
                 </p>
               </div>
             )}
@@ -272,7 +272,7 @@ export default function Login() {
                         resetFormState();
                         setMode('forgot-request');
                       }}
-                      className="text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors"
+                      className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
                     >
                       Forgot Password?
                     </button>
@@ -291,7 +291,7 @@ export default function Login() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
@@ -352,7 +352,7 @@ export default function Login() {
                       type="button"
                       disabled={loading}
                       onClick={handleRequestOtp}
-                      className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
+                      className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 transition-colors"
                     >
                       <RefreshCw className="w-3 h-3" /> Resend PIN
                     </button>
@@ -391,7 +391,7 @@ export default function Login() {
                     <button
                       type="button"
                       onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                     >
                       {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
@@ -417,7 +417,7 @@ export default function Login() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                     >
                       {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
@@ -435,11 +435,11 @@ export default function Login() {
             )}
 
             {/* Bottom links */}
-            <div className="mt-8 text-center text-sm font-semibold text-slate-650">
+            <div className="mt-8 text-center text-sm font-semibold text-slate-650 dark:text-slate-400">
               {mode === 'login' ? (
                 <p>
                   Don't have an account?{' '}
-                  <Link to="/signup" className="text-blue-600 hover:text-blue-700 transition-colors font-bold">
+                  <Link to="/signup" className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors font-bold">
                     Sign up
                   </Link>
                 </p>
@@ -450,7 +450,7 @@ export default function Login() {
                     resetFormState();
                     setMode('login');
                   }}
-                  className="text-blue-600 hover:text-blue-700 transition-colors font-bold"
+                  className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors font-bold"
                 >
                   Remember your password? Sign in
                 </button>
