@@ -3,6 +3,28 @@ import { create } from 'zustand';
 // Cart Store
 export const useCartStore = create((set) => ({
   cart: JSON.parse(localStorage.getItem('cart')) || [],
+  appliedCoupon: (() => {
+    try {
+      const stored = localStorage.getItem('appliedCoupon');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  })(),
+
+  setAppliedCoupon: (coupon) => set(() => {
+    if (coupon) {
+      localStorage.setItem('appliedCoupon', JSON.stringify(coupon));
+    } else {
+      localStorage.removeItem('appliedCoupon');
+    }
+    return { appliedCoupon: coupon };
+  }),
+
+  removeCoupon: () => set(() => {
+    localStorage.removeItem('appliedCoupon');
+    return { appliedCoupon: null };
+  }),
   
   addToCart: (product) => set((state) => {
     const existingItem = state.cart.find(item => item.id === product.id);
@@ -38,7 +60,8 @@ export const useCartStore = create((set) => ({
 
   clearCart: () => set(() => {
     localStorage.removeItem('cart');
-    return { cart: [] };
+    localStorage.removeItem('appliedCoupon');
+    return { cart: [], appliedCoupon: null };
   }),
 
   getCartTotal: () => {
@@ -184,5 +207,65 @@ export const useWishlistStore = create((set, get) => ({
     localStorage.removeItem('wishlist');
     return { wishlist: [] };
   }),
+}));
+
+// Theme Store (Dark / Light Mode)
+export const useThemeStore = create((set, get) => ({
+  darkMode: false,
+
+  initTheme: () => {
+    if (typeof window === 'undefined') return;
+    const savedTheme = localStorage.getItem('theme');
+    let isDark = false;
+    if (savedTheme !== null) {
+      isDark = savedTheme === 'dark';
+    } else {
+      isDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    set({ darkMode: isDark });
+
+    if (window.matchMedia) {
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const handleSystemChange = (e) => {
+        if (localStorage.getItem('theme') === null) {
+          get().setTheme(e.matches);
+        }
+      };
+      mediaQuery.removeEventListener?.('change', handleSystemChange);
+      mediaQuery.addEventListener?.('change', handleSystemChange);
+    }
+  },
+
+  toggleDarkMode: () =>
+    set((state) => {
+      const next = !state.darkMode;
+      if (next) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      }
+      return { darkMode: next };
+    }),
+
+  toggleTheme: () => get().toggleDarkMode(),
+
+  setTheme: (isDark) => {
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+    set({ darkMode: isDark });
+  },
 }));
 
