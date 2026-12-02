@@ -17,7 +17,7 @@ export default function ComparisonFloatingButton() {
   return (
     <div className="fixed bottom-20 right-3 sm:bottom-28 sm:right-6 z-40 flex flex-col gap-2 w-[270px] sm:w-[320px] animate-in fade-in slide-in-from-bottom-4 duration-300">
       {/* Comparison Matrix Notification Card */}
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden backdrop-blur-sm">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden backdrop-blur-sm">
         
         {/* Header Bar with Action & Cross Mark to Dismiss/Remove */}
         <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white p-3 sm:p-3.5 flex items-center justify-between gap-2 shadow-sm">
@@ -63,22 +63,22 @@ export default function ComparisonFloatingButton() {
         </div>
 
         {/* Selected Product Pills (Compact & Clean on all screen sizes) */}
-        <div className="p-2.5 bg-slate-50 border-t border-slate-100 space-y-1.5 max-h-44 overflow-y-auto">
+        <div className="p-2.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 space-y-1.5 max-h-44 overflow-y-auto">
           {comparison.map((product) => (
             <div
               key={product.id}
-              className="flex items-center gap-2 p-1.5 bg-white rounded-xl border border-slate-100 text-xs shadow-2xs group hover:border-blue-200 hover:bg-blue-50/40 transition-all"
+              className="flex items-center gap-2 p-1.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 text-xs shadow-2xs group hover:border-blue-200 dark:hover:border-blue-500/50 hover:bg-blue-50/40 dark:hover:bg-slate-700/50 transition-all"
             >
               <img
                 src={product.image}
                 alt={product.name}
-                className="w-8 h-8 rounded-lg object-contain bg-slate-50 p-0.5 border border-slate-100 shrink-0"
+                className="w-8 h-8 rounded-lg object-contain bg-slate-50 dark:bg-slate-900 p-0.5 border border-slate-100 dark:border-slate-700 shrink-0"
               />
               <div className="flex-1 min-w-0">
-                <p className="font-bold text-slate-800 truncate text-[11px] leading-tight">
+                <p className="font-bold text-slate-800 dark:text-slate-200 truncate text-[11px] leading-tight">
                   {product.name}
                 </p>
-                <p className="text-[10px] text-blue-600 font-semibold">
+                <p className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">
                   Rs. {product.price?.toLocaleString()}
                 </p>
               </div>
@@ -87,7 +87,7 @@ export default function ComparisonFloatingButton() {
                   e.stopPropagation();
                   removeFromComparison(product.id);
                 }}
-                className="text-slate-400 hover:text-red-600 p-1 rounded-lg hover:bg-red-50 transition-colors shrink-0"
+                className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-rose-400 p-1 rounded-lg hover:bg-red-50 dark:hover:bg-rose-950/40 transition-colors shrink-0"
                 title={`Remove ${product.name}`}
                 aria-label={`Remove ${product.name}`}
               >
@@ -98,13 +98,13 @@ export default function ComparisonFloatingButton() {
         </div>
 
         {/* Bottom CTA Bar */}
-        <div className="p-2 bg-white border-t border-slate-100 flex items-center justify-between gap-2">
-          <span className="text-[10px] text-slate-500 font-medium px-1">
+        <div className="p-2 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium px-1">
             {isMaxReached ? 'Max 3 items selected' : `Add ${3 - comparison.length} more (max 3)`}
           </span>
           <button
             onClick={() => navigate('/comparison')}
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition-colors"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 px-2.5 py-1 rounded-lg transition-colors"
           >
             <span>Compare Now</span>
             <ArrowRight className="w-3 h-3" />
