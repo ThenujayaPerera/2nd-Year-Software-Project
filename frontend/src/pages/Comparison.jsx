@@ -573,7 +573,7 @@ export default function Comparison() {
                               let boldPart = '';
                               let restPart = feature;
                               if (separator && feature.indexOf(separator) < 35) {
-                                parts = feature.split(separator);
+                                const parts = feature.split(separator);
                                 boldPart = parts[0].trim();
                                 restPart = parts.slice(1).join(separator).trim();
                               }
