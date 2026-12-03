@@ -25,7 +25,7 @@ export const productAPI = {
   create: (data) => api.post('/products', data),
   update: (id, data) => api.put(`/products/${id}`, data),
   delete: (id) => api.delete(`/products/${id}`),
-  search: (query) => api.get('/products/search', { params: { q: query } }),
+  search: (query) => api.get('/products', { params: { q: query } }),
 };
 
 // Auth endpoints

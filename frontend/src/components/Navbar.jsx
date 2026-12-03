@@ -14,6 +14,7 @@ export default function Navbar() {
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const searchContainerRef = useRef(null);
+  const tabletSearchContainerRef = useRef(null);
   const mobileSearchContainerRef = useRef(null);
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuthStore();
@@ -29,8 +30,9 @@ export default function Navbar() {
   useEffect(() => {
     const handleClickOutside = (e) => {
       const inDesktop = searchContainerRef.current?.contains(e.target);
+      const inTablet = tabletSearchContainerRef.current?.contains(e.target);
       const inMobile = mobileSearchContainerRef.current?.contains(e.target);
-      if (!inDesktop && !inMobile) {
+      if (!inDesktop && !inTablet && !inMobile) {
         setSuggestionsOpen(false);
       }
     };
@@ -220,7 +222,7 @@ export default function Navbar() {
               ref={searchContainerRef}
               onSubmit={handleSearchSubmit}
               onKeyDown={handleKeyDown}
-              className="hidden md:flex flex-1 mx-8 lg:mx-12 max-w-xl relative group"
+              className="hidden lg:flex flex-1 mx-4 xl:mx-12 max-w-xl relative group"
             >
               <button type="submit" aria-label="Search" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary hover:text-primary transition-colors">
                 <Search className="w-5 h-5" />
@@ -364,6 +366,32 @@ export default function Navbar() {
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Full-width search row for tablet layouts */}
+        <div className="hidden md:block lg:hidden border-t border-slate-100 dark:border-slate-800 px-6 py-3">
+          <form
+            ref={tabletSearchContainerRef}
+            onSubmit={handleSearchSubmit}
+            onKeyDown={handleKeyDown}
+            className="relative group max-w-3xl mx-auto"
+          >
+            <button type="submit" aria-label="Search" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary hover:text-primary transition-colors">
+              <Search className="w-5 h-5" />
+            </button>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setSuggestionsOpen(true);
+              }}
+              onFocus={() => setSuggestionsOpen(true)}
+              placeholder="Search products, brands, or categories..."
+              className="input-premium pl-12 pr-4 text-sm"
+            />
+            {renderSuggestions()}
+          </form>
         </div>
 
         {/* Mobile Navigation Drawer */}

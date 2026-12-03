@@ -41,14 +41,18 @@ export default function ProductDetails() {
         }
       })
       .catch(() => {
-        // Fetch from all products if by ID direct endpoint failed
-        fetch(`${API_BASE_URL}/products`)
+        // Resolve local catalog IDs when the backend only knows database IDs.
+        return fetch(`${API_BASE_URL}/products`)
           .then((r) => r.json())
           .then((all) => {
-            if (isMounted && Array.isArray(all)) {
-              const found = all.find((p) => String(p.id) === String(id));
-              if (found) {
-                setProduct(found);
+            if (isMounted) {
+              const found = Array.isArray(all)
+                ? all.find((p) => String(p.id) === String(id))
+                : null;
+              const catalogItem = officialCatalog.find((p) => String(p.id) === String(id));
+              const item = found || catalogItem;
+              if (item) {
+                setProduct(item);
                 setSelectedImgIndex(0);
               }
             }
