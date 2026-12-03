@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Send, X, Minimize2, Maximize2, MessageCircle, Sparkles, ExternalLink, Bot, User, ArrowRight, ShieldCheck, MapPin, Phone, Clock, Watch, Battery, Zap, Headphones, Truck, Shield, PhoneCall } from 'lucide-react';
 import { aiAPI } from '../services/api';
 import botAvatar from '../assets/support-bot.png';
+import { toTelHref, useShopDetails } from '../context/ShopDetailsContext';
 
 function FormattedMessageText({ text, isUser }) {
   if (isUser) {
@@ -55,6 +56,7 @@ function FormattedMessageText({ text, isUser }) {
 }
 
 export default function SupportBot({ isProducts = false }) {
+  const { shopDetails } = useShopDetails();
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const navigate = useNavigate();
@@ -196,37 +198,43 @@ export default function SupportBot({ isProducts = false }) {
     // 10. DELIVERY & SHIPPING
     delivery: {
       keywords: ['delivery', 'shipping', 'courier', 'islandwide', 'how long', 'dawas keeyak', 'deliver', 'charge', 'post', 'domex', 'pronto', 'free delivery', 'ship'],
-      response: "**Island-wide Fast Delivery in Sri Lanka:**\n\n• **Delivery Time:** 1 to 3 business days to your doorstep.\n• **Same-Day / Next-Day:** Available for Southern & Western provinces.\n• **Tracking:** Real-time live order tracking via your NVSHOP account.\n• **Delivery Partners:** Prompt Xpress, Domex, and trusted courier networks.\n• **Cash on Delivery (COD):** Available island-wide!"
+      response: shopDetails?.shippingPolicy || 'Current delivery policy is temporarily unavailable. Please contact customer support.'
     },
 
     // 11. PAYMENT METHODS & KOKO INSTALLMENTS
     payment: {
       keywords: ['payment', 'pay', 'cod', 'cash on delivery', 'installment', 'koko', 'card', 'visa', 'mastercard', 'bank transfer', 'geveem', 'gewanna'],
-      response: "**Flexible and Secure Payment Options:**\n\n1. **Cash on Delivery (COD):** Pay cash when your parcel arrives at your doorstep.\n2. **Credit / Debit Cards:** Visa, MasterCard, UnionPay (3D Secure 256-bit SSL encrypted).\n3. **Koko 3-Month Installments:** Split your payment into 3 easy interest-free installments.\n4. **Direct Bank Transfer:** Instant receipt verification."
+      response: shopDetails?.paymentMethods || 'Current payment details are temporarily unavailable. Please contact customer support.'
     },
 
     // 12. WARRANTY & RETURN POLICY
     warranty: {
       keywords: ['warranty', 'guarantee', 'guaranty', 'warranty claim', 'return', 'refund', 'replacement', 'warranty check', 'apple warranty', 'company warranty'],
-      response: "**NVSHOP.LK Official Warranty & Guarantee:**\n\n• **100% Genuine:** Every item is brand new, sealed, and authentic.\n• **Warranty Period:** 6 Months to 2 Years official manufacturer/company warranty depending on the product.\n• **7-Day Replacement:** If there is any manufacturer defect, get an instant replacement.\n• **Warranty Claim:** Visit our Ambalangoda showroom or send via courier with your invoice."
+      response: shopDetails?.warrantyPolicy || 'Current warranty details are temporarily unavailable. Please contact customer support.'
     },
 
     // 13. STORE LOCATION & SHOWROOM ADDRESS
     location: {
       keywords: ['location', 'address', 'shop', 'showroom', 'store', 'where', 'place', 'koheda', 'ambalangoda', 'branch', 'map', 'directions'],
-      response: "**NVSHOP.LK Official Showroom:**\n\n• **Address:** 185/1/2B New Road, Ambalangoda 80300, Sri Lanka\n• **Landmark:** Located on New Road with convenient customer parking.\n• **Google Maps:** Search 'NVSHOP Ambalangoda' on Google Maps for direct turn-by-turn navigation!"
+      response: shopDetails?.address || 'Showroom details are temporarily unavailable. Please contact customer support.'
     },
 
     // 14. CONTACT & HOTLINES
     contact: {
       keywords: ['contact', 'phone', 'telephone', 'hotline', 'mobile', 'call', 'whatsapp', 'email', 'number', 'kata karanna', 'katha karanna'],
-      response: "**Contact NVSHOP Customer Care:**\n\n• **Hotline 1:** +94 76 989 0079\n• **Hotline 2:** +94 77 747 0186\n• **WhatsApp:** +94 76 989 0079\n• **Email:** nvshopamba@gmail.com\n\nOur team is available 7 days a week to help you!"
+      response: [
+        '**Contact NVSHOP Customer Care:**',
+        shopDetails?.hotline && `• **Hotline:** ${shopDetails.hotline}`,
+        shopDetails?.phoneSecondary && `• **Secondary phone:** ${shopDetails.phoneSecondary}`,
+        shopDetails?.whatsapp && `• **WhatsApp:** ${shopDetails.whatsapp}`,
+        shopDetails?.supportEmail && `• **Email:** ${shopDetails.supportEmail}`,
+      ].filter(Boolean).join('\n') || 'Contact details are temporarily unavailable.'
     },
 
     // 15. OPERATING HOURS
     hours: {
       keywords: ['hours', 'time', 'opening hours', 'open', 'closed', 'velewa', 'aralada', 'keeyatada'],
-      response: "**Showroom & Hotline Operating Hours:**\n\n• **Monday – Sunday:** 10:00 AM – 8:00 PM\n• **Open 7 Days a Week** (Including weekends and public holidays).\n• **Online Web Store (nvshop.lk):** Open 24/7 for instant online orders!"
+      response: shopDetails?.businessHours || 'Current showroom hours are temporarily unavailable.'
     },
 
     // 16. ORDER TRACKING & ACCOUNT
@@ -336,7 +344,7 @@ export default function SupportBot({ isProducts = false }) {
         botResponseText = match.response;
         suggestions = match.suggestions || [];
       } else {
-        botResponseText = "I would be glad to help you with that. You can ask me about:\n\n• **Smart Watches** (Green Lion, Black Shark, Haylou)\n• **Power Banks** (UGREEN, Anker 140W/300W)\n• **GaN Fast Chargers & Cables** (100W, 65W, 20W)\n• **Soundcore Earbuds & Audio** (Liberty 4 NC, Space Q45)\n• **Island-wide Delivery & COD**\n• **Ambalangoda Showroom Location**\n• **Warranty & Guarantee Policies**\n\nOr contact our customer support team directly at **+94 77 123 4567**.";
+        botResponseText = `I would be glad to help you with that. You can ask me about:\n\n• **Smart Watches** (Green Lion, Black Shark, Haylou)\n• **Power Banks** (UGREEN, Anker)\n• **Fast Chargers & Cables**\n• **Soundcore Earbuds & Audio**\n• **Delivery and payment policies**\n• **Showroom and warranty details**\n\n${shopDetails?.hotline ? `Contact customer support at **${shopDetails.hotline}**.` : 'Current customer support details are temporarily unavailable.'}`;
       }
 
       const botMessage = {
@@ -529,9 +537,11 @@ export default function SupportBot({ isProducts = false }) {
                   <MapPin className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                   <span className="font-semibold truncate">Ambalangoda Showroom</span>
                 </div>
-                <a href="tel:+94769890079" className="text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1">
-                  <Phone className="w-3 h-3" /> +94 76 989 0079
-                </a>
+                {shopDetails?.hotline
+                  ? <a href={toTelHref(shopDetails.hotline)} className="text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1">
+                      <Phone className="w-3 h-3" /> {shopDetails.hotline}
+                    </a>
+                  : <span>Contact details unavailable</span>}
               </div>
 
               {/* Input Area */}

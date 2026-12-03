@@ -449,7 +449,7 @@ export default function Cart() {
                   </div>
                   <div className="flex items-center gap-2 sm:gap-2.5 font-bold text-slate-800 dark:text-slate-200">
                     <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Cash on Delivery (Islandwide 1-3 Days)</span>
+                    <span>Cash on Delivery available island-wide</span>
                   </div>
                   <div className="flex items-center gap-2 sm:gap-2.5 font-bold text-slate-800 dark:text-slate-200">
                     <Store className="w-4 h-4 text-purple-600 shrink-0" />

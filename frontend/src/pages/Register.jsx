@@ -7,6 +7,7 @@ import {
 import Layout from '../components/Layout';
 import { useAuthStore } from '../store';
 import { authAPI, API_BASE_URL } from '../services/api';
+import { toTelHref, useShopDetails } from '../context/ShopDetailsContext';
 
 const SRI_LANKA_PROVINCES_DISTRICTS = {
   'Western': ['Colombo', 'Gampaha', 'Kalutara'],
@@ -37,6 +38,7 @@ const ALL_DISTRICTS = Object.values(SRI_LANKA_PROVINCES_DISTRICTS).flat().sort()
 export default function Register() {
   const navigate = useNavigate();
   const { login } = useAuthStore();
+  const { shopDetails } = useShopDetails();
   const [showPassword, setShowPassword] = useState(false);
   const [verificationMethod, setVerificationMethod] = useState('both'); // 'email', 'phone', or 'both'
   
@@ -270,7 +272,8 @@ export default function Register() {
               </div>
 
               <div className="relative z-10 pt-8 border-t border-white/10 text-[11px] text-blue-200">
-                📍 185/1/2B New Road, Ambalangoda • Hotline: +94 76 989 0079
+                📍 {shopDetails?.address || 'Showroom details temporarily unavailable'}
+                {shopDetails?.hotline && <> • <a href={toTelHref(shopDetails.hotline)} className="underline">{shopDetails.hotline}</a></>}
               </div>
             </div>
 

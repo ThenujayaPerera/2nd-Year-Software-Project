@@ -247,7 +247,7 @@ export default function Checkout() {
               </div>
               <div className="flex justify-between items-center text-xs text-emerald-600 dark:text-emerald-400 font-semibold pt-1">
                 <span>Delivery Status</span>
-                <span>1-3 Days Islandwide</span>
+                <span>Courier updates will be shown in your order history.</span>
               </div>
             </div>
 

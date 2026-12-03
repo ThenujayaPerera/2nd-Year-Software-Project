@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import { reviewAPI } from '../services/api';
+import { toTelHref, toWhatsAppHref, useShopDetails } from '../context/ShopDetailsContext';
 
 const SHOWROOM_PHOTOS = [
   {
@@ -44,8 +45,8 @@ const SHOWROOM_PHOTOS = [
 const STATS = [
   { number: '50,000+', label: 'Satisfied Customers', sub: 'Across Sri Lanka' },
   { number: '100%', label: 'Genuine Products', sub: 'Authorized Distributors' },
-  { number: '1 - 3 Days', label: 'Island-wide Delivery', sub: 'Cash on Delivery Available' },
-  { number: '10 AM - 8 PM', label: 'Open 7 Days a Week', sub: 'Showroom in Ambalangoda' },
+  { number: 'Current', label: 'Shipping Policy', sub: 'See current delivery details below' },
+  { number: 'Current', label: 'Opening Hours', sub: 'See current showroom hours below' },
 ];
 
 const GUARANTEES = [
@@ -91,6 +92,7 @@ const BRANDS = [
 ];
 
 export default function About() {
+  const { shopDetails } = useShopDetails();
   const [featuredReviews, setFeaturedReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(true);
 
@@ -137,6 +139,15 @@ export default function About() {
   ];
 
   const displayReviews = featuredReviews.length > 0 ? featuredReviews : fallbackReviews;
+  const displayStats = STATS.map((stat) => {
+    if (stat.label === 'Shipping Policy') {
+      return { ...stat, sub: shopDetails?.shippingPolicy || 'Current shipping policy is temporarily unavailable.' };
+    }
+    if (stat.label === 'Opening Hours') {
+      return { ...stat, sub: shopDetails?.businessHours || 'Current showroom hours are temporarily unavailable.' };
+    }
+    return stat;
+  });
 
   return (
     <Layout>
@@ -165,7 +176,7 @@ export default function About() {
                 Shop All Products <ArrowRight className="w-4 h-4" />
               </Link>
               <a
-                href="https://wa.me/94769890079"
+                href={toWhatsAppHref(shopDetails?.whatsapp) || '/contact'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto justify-center px-6 sm:px-7 py-3 sm:py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-emerald-600/30"
@@ -179,7 +190,7 @@ export default function About() {
         {/* 2. Key Stats Strip */}
         <section className="max-w-7xl mx-auto px-3 sm:px-6 -mt-6 sm:-mt-10 relative z-20">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            {STATS.map((st, idx) => (
+            {displayStats.map((st, idx) => (
               <div key={idx} className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-md sm:shadow-xl border border-slate-100 dark:border-slate-800 text-center space-y-0.5 sm:space-y-1">
                 <p className="text-xl sm:text-3xl font-black text-blue-600 dark:text-blue-400">{st.number}</p>
                 <h4 className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">{st.label}</h4>
@@ -331,7 +342,7 @@ export default function About() {
                 <div>
                   <span className="text-blue-600 dark:text-blue-400 font-bold text-xs tracking-widest uppercase">VISIT OR CONTACT US</span>
                   <h2 className="text-3xl font-black text-slate-900 dark:text-white mt-1">Showroom Details & Hours</h2>
-                  <p className="text-slate-500 dark:text-slate-400 text-sm">We are open 7 days a week to assist your purchases, warranty claims, and device testing.</p>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm">Contact us or check the current opening hours before visiting the showroom.</p>
                 </div>
 
                 <div className="space-y-4 text-sm">
@@ -341,7 +352,7 @@ export default function About() {
                     </div>
                     <div>
                       <h4 className="font-bold text-slate-900 dark:text-white">Showroom Address</h4>
-                      <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">185/1/2B New Road, Ambalangoda 80300, Southern Province, Sri Lanka</p>
+                      <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">{shopDetails?.address || 'Showroom address is temporarily unavailable.'}</p>
                     </div>
                   </div>
 
@@ -351,7 +362,7 @@ export default function About() {
                     </div>
                     <div>
                       <h4 className="font-bold text-slate-900 dark:text-white">Opening Hours</h4>
-                      <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">Monday – Sunday: <strong>10:00 AM – 8:00 PM</strong> (Open 7 Days)</p>
+                      <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">{shopDetails?.businessHours || 'Current showroom hours are temporarily unavailable.'}</p>
                     </div>
                   </div>
 
@@ -362,8 +373,8 @@ export default function About() {
                     <div>
                       <h4 className="font-bold text-slate-900 dark:text-white">Telephone Hotlines</h4>
                       <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
-                        <a href="tel:+94769890079" className="hover:text-blue-600 dark:hover:text-blue-400 font-bold">+94 76 989 0079</a> &nbsp;|&nbsp; 
-                        <a href="tel:+94777470186" className="hover:text-blue-600 dark:hover:text-blue-400 font-bold">+94 77 747 0186</a>
+                        {shopDetails?.hotline ? <a href={toTelHref(shopDetails.hotline)} className="hover:text-blue-600 dark:hover:text-blue-400 font-bold">{shopDetails.hotline}</a> : 'Hotline unavailable'}
+                        {shopDetails?.phoneSecondary && <> &nbsp;|&nbsp; <a href={toTelHref(shopDetails.phoneSecondary)} className="hover:text-blue-600 dark:hover:text-blue-400 font-bold">{shopDetails.phoneSecondary}</a></>}
                       </p>
                     </div>
                   </div>
@@ -375,7 +386,10 @@ export default function About() {
                     <div>
                       <h4 className="font-bold text-slate-900 dark:text-white">Official Email</h4>
                       <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
-                        <a href="mailto:nvshopamba@gmail.com" className="hover:text-blue-600 dark:hover:text-blue-400 font-semibold">nvshopamba@gmail.com</a>
+                        {shopDetails?.supportEmail
+                          ? <a href={`mailto:${shopDetails.supportEmail}`} className="hover:text-blue-600 dark:hover:text-blue-400 font-semibold">{shopDetails.supportEmail}</a>
+                          : 'Support email unavailable'}
+                        {shopDetails?.email && shopDetails.email !== shopDetails.supportEmail && <> &nbsp;|&nbsp; <a href={`mailto:${shopDetails.email}`} className="hover:text-blue-600 dark:hover:text-blue-400 font-semibold">{shopDetails.email}</a></>}
                       </p>
                     </div>
                   </div>
@@ -383,7 +397,7 @@ export default function About() {
 
                 <div className="flex gap-3 pt-2">
                   <a
-                    href="https://maps.google.com/?q=6.2368,80.0543"
+                    href={shopDetails?.googleMapsUrl || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-blue-500/20"

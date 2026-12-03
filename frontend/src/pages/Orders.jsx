@@ -6,8 +6,10 @@ import OrderTrackingStepper from '../components/OrderTrackingStepper';
 import { useAuthStore } from '../store';
 import { downloadDirectInvoicePdf } from '../utils/invoicePdf';
 import { API_BASE_URL, reviewAPI } from '../services/api';
+import { toWhatsAppHref, useShopDetails } from '../context/ShopDetailsContext';
 
 export default function Orders() {
+  const { shopDetails } = useShopDetails();
   const { user, isAuthenticated, setUser } = useAuthStore();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -330,7 +332,7 @@ export default function Orders() {
                         <Download className="w-4 h-4" /> Download Invoice
                       </button>
                       <a
-                        href="https://wa.me/94769890079"
+                        href={toWhatsAppHref(shopDetails?.whatsapp) || '/contact'}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-4 py-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 font-bold rounded-xl transition-all flex items-center gap-1.5"

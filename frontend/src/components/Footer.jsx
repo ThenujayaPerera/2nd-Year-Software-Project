@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Smartphone, Mail, Phone, MapPin, ArrowRight, ChevronDown } from 'lucide-react';
+import { toTelHref, useShopDetails } from '../context/ShopDetailsContext';
 
 const socialLinks = [
   {
@@ -35,8 +36,11 @@ const socialLinks = [
 ];
 
 export default function Footer() {
+  const { shopDetails } = useShopDetails();
   const currentYear = new Date().getFullYear();
   const [openSection, setOpenSection] = useState(null);
+  const contactEmail = shopDetails?.supportEmail || shopDetails?.email;
+  const contactPhones = [shopDetails?.hotline, shopDetails?.phoneSecondary].filter(Boolean);
 
   const toggleSection = (section) => {
     setOpenSection(openSection === section ? null : section);
@@ -113,45 +117,52 @@ export default function Footer() {
           <div>
             <h4 className="text-sm font-bold tracking-wider uppercase text-white mb-5">Get in Touch</h4>
             <ul className="space-y-3.5">
-              <li>
-                <a
-                  href="mailto:nvshopamba@gmail.com"
-                  className="flex items-center gap-3 text-sm text-slate-400 hover:text-white group transition-colors"
-                >
-                  <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg text-blue-500 group-hover:border-blue-500/40 group-hover:bg-blue-500/10 transition-all">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <span className="group-hover:underline">nvshopamba@gmail.com</span>
-                </a>
-              </li>
+              {contactEmail && (
+                <li>
+                  <a
+                    href={`mailto:${contactEmail}`}
+                    className="flex items-center gap-3 text-sm text-slate-400 hover:text-white group transition-colors"
+                  >
+                    <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg text-blue-500 group-hover:border-blue-500/40 group-hover:bg-blue-500/10 transition-all">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <span className="group-hover:underline">{contactEmail}</span>
+                  </a>
+                </li>
+              )}
 
-              <li>
-                <a
-                  href="tel:+94769890079"
-                  className="flex items-center gap-3 text-sm text-slate-400 hover:text-white group transition-colors"
-                >
-                  <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg text-emerald-500 group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all">
-                    <Phone className="w-4 h-4" />
-                  </div>
-                  <span className="group-hover:underline">+94 76 989 0079</span>
-                </a>
-              </li>
+              {contactPhones.map((phone) => (
+                <li key={phone}>
+                  <a
+                    href={toTelHref(phone)}
+                    className="flex items-center gap-3 text-sm text-slate-400 hover:text-white group transition-colors"
+                  >
+                    <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg text-emerald-500 group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 transition-all">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <span className="group-hover:underline">{phone}</span>
+                  </a>
+                </li>
+              ))}
 
-              <li>
-                <a
-                  href="https://maps.google.com/?q=185/1/2B+New+Road,+Ambalangoda+80300,+Sri+Lanka"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-start gap-3 text-sm text-slate-400 hover:text-white group transition-colors"
-                >
-                  <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg text-purple-500 mt-0.5 group-hover:border-purple-500/40 group-hover:bg-purple-500/10 transition-all">
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <span className="group-hover:underline leading-relaxed">
-                    185/1/2B New Road, Ambalangoda
-                  </span>
-                </a>
-              </li>
+              {shopDetails?.address && (
+                <li>
+                  <a
+                    href={shopDetails.googleMapsUrl || undefined}
+                    target={shopDetails.googleMapsUrl ? '_blank' : undefined}
+                    rel={shopDetails.googleMapsUrl ? 'noopener noreferrer' : undefined}
+                    className="flex items-start gap-3 text-sm text-slate-400 hover:text-white group transition-colors"
+                  >
+                    <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg text-purple-500 mt-0.5 group-hover:border-purple-500/40 group-hover:bg-purple-500/10 transition-all">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <span className="group-hover:underline leading-relaxed">{shopDetails.address}</span>
+                  </a>
+                </li>
+              )}
+              {!shopDetails && (
+                <li className="text-sm text-slate-500">Contact details temporarily unavailable.</li>
+              )}
             </ul>
           </div>
         </div>
@@ -178,14 +189,19 @@ export default function Footer() {
 
           {/* Quick Contact Bar */}
           <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-            <a href="tel:+94769890079" className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 flex items-center gap-2 font-medium">
-              <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="truncate">+94 76 989 0079</span>
-            </a>
-            <a href="mailto:nvshopamba@gmail.com" className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 flex items-center gap-2 font-medium">
-              <Mail className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-              <span className="truncate">Email Us</span>
-            </a>
+            {contactPhones[0] && (
+              <a href={toTelHref(contactPhones[0])} className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 flex items-center gap-2 font-medium">
+                <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="truncate">{contactPhones[0]}</span>
+              </a>
+            )}
+            {contactEmail && (
+              <a href={`mailto:${contactEmail}`} className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 flex items-center gap-2 font-medium">
+                <Mail className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <span className="truncate">Email Us</span>
+              </a>
+            )}
+            {!shopDetails && <span className="col-span-2 text-slate-500">Contact details temporarily unavailable.</span>}
           </div>
 
           {/* Collapsible Accordions for Links */}
@@ -232,7 +248,9 @@ export default function Footer() {
           {/* Showroom Location Summary */}
           <p className="text-[11px] text-slate-500 flex items-center gap-1.5 pt-1">
             <MapPin className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-            <span>Showroom: 185/1/2B New Road, Ambalangoda (10AM–8PM)</span>
+            <span>{shopDetails?.address
+              ? `Showroom: ${shopDetails.address}${shopDetails.businessHours ? ` (${shopDetails.businessHours})` : ''}`
+              : 'Showroom details temporarily unavailable.'}</span>
           </p>
         </div>
 

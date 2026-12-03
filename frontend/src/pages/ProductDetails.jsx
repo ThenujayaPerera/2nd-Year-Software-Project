@@ -9,8 +9,10 @@ import {
   Battery, Rocket, Sparkles, Smartphone, Plug, Activity, Shield, User
 } from 'lucide-react';
 import { officialCatalog } from '../data/officialCatalog';
+import { useShopDetails } from '../context/ShopDetailsContext';
 
 export default function ProductDetails() {
+  const { shopDetails } = useShopDetails();
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
@@ -421,7 +423,7 @@ export default function ProductDetails() {
                   <div>
                     <p className="font-bold">Available in Showroom & Online Delivery</p>
                     <p className="text-blue-700 dark:text-blue-300 mt-0.5">
-                      Visit our showroom at 185/1/2B New Road, Ambalangoda or order online with Cash on Delivery (1-3 days islandwide).
+                      {shopDetails?.address || 'Visit our Ambalangoda showroom'} {shopDetails?.shippingPolicy || 'Current delivery policy is temporarily unavailable.'}
                     </p>
                   </div>
                 </div>

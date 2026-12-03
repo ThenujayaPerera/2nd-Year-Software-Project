@@ -11,6 +11,7 @@ import Layout from '../components/Layout';
 import OrderTrackingStepper from '../components/OrderTrackingStepper';
 import { downloadDirectInvoicePdf } from '../utils/invoicePdf';
 import { API_BASE_URL, userAPI } from '../services/api';
+import { toTelHref, toWhatsAppHref, useShopDetails } from '../context/ShopDetailsContext';
 
 const formatDeliveryAddress = (user) => [
   user?.address,
@@ -70,6 +71,7 @@ const loadLogoDataUrl = async () => {
 };
 
 export default function UserProfile() {
+  const { shopDetails } = useShopDetails();
   const navigate = useNavigate();
   const { user, isAuthenticated, setUser, logout } = useAuthStore();
   const { addToCart } = useCartStore();
@@ -736,22 +738,29 @@ export default function UserProfile() {
                     <Store className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Showroom Address:
                   </p>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                    185/1/2B New Road, Ambalangoda 80300, Sri Lanka
+                    {shopDetails?.address || 'Showroom address temporarily unavailable.'}
                   </p>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Open 7 days a week: 10:00 AM – 8:00 PM</p>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">{shopDetails?.businessHours || 'Current showroom hours are temporarily unavailable.'}</p>
                 </div>
 
                 <div className="p-4 bg-slate-50 dark:bg-slate-800/70 rounded-2xl border border-slate-200/60 dark:border-slate-700 space-y-2">
                   <p className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <Phone className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Hotlines & WhatsApp:
                   </p>
-                  <p className="text-slate-600 dark:text-slate-300 font-bold">+94 76 989 0079 / +94 77 747 0186</p>
-                  <p className="text-slate-600 dark:text-slate-300">Email: nvshopamba@gmail.com</p>
+                  <p className="text-slate-600 dark:text-slate-300 font-bold">
+                    {shopDetails?.hotline
+                      ? <a href={toTelHref(shopDetails.hotline)}>{shopDetails.hotline}</a>
+                      : 'Hotline temporarily unavailable'}
+                    {shopDetails?.phoneSecondary && <> / <a href={toTelHref(shopDetails.phoneSecondary)}>{shopDetails.phoneSecondary}</a></>}
+                  </p>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    Email: {shopDetails?.supportEmail || shopDetails?.email || 'temporarily unavailable'}
+                  </p>
                 </div>
               </div>
 
               <a
-                href="https://wa.me/94769890079?text=Hello%20NVSHOP,%20I%20have%20an%20inquiry%20regarding%20my%20customer%20profile."
+                href={toWhatsAppHref(shopDetails?.whatsapp) || '/contact'}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition-all"

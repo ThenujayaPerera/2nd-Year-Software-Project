@@ -82,7 +82,7 @@ function getStatusDetails(status, courier) {
         label: courier ? `In Transit with ${courier}` : 'Package On The Way (In Transit)',
         badge: 'Shipped',
         badgeColor: 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-800',
-        note: 'Your package is out for islandwide courier delivery (1-3 days).',
+        note: 'Your package is with the island-wide courier. Follow your tracking updates for the latest delivery information.',
       };
     case 'DELIVERED':
       return {

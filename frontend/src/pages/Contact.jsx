@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Mail, Phone, MapPin, Clock, Send, CheckCircle, MessageCircle, Smartphone } from 'lucide-react';
 import Layout from '../components/Layout';
 import { Link } from 'react-router-dom';
+import { toTelHref, toWhatsAppHref, useShopDetails } from '../context/ShopDetailsContext';
 
 const showroomPhotos = [
   {
@@ -22,6 +23,7 @@ const showroomPhotos = [
 ];
 
 export default function Contact() {
+  const { shopDetails, loading: shopDetailsLoading, error: shopDetailsError } = useShopDetails();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -71,60 +73,62 @@ export default function Contact() {
     }, 1500);
   };
 
-  const contactMethods = [
-    {
-      icon: Mail,
-      title: 'Email',
-      value: 'nvshopamba@gmail.com',
-      description: 'Response within 2 hours',
-      link: 'mailto:nvshopamba@gmail.com',
-    },
-    {
-      icon: Phone,
-      title: 'Phone & WhatsApp',
-      value: '+94 76 989 0079',
-      description: 'Hotline: +94 77 747 0186 (Open 7 Days)',
-      link: 'tel:+94769890079',
-    },
-    {
-      icon: MapPin,
-      title: 'Showroom Address',
-      value: '185/1/2B New Road, Ambalangoda, Sri Lanka',
-      description: 'Visit our showroom (10 AM - 8 PM)',
-      link: 'https://maps.google.com/?q=185/1/2B+New+Road,+Ambalangoda+80300,+Sri+Lanka',
-    },
-    {
-      icon: Clock,
-      title: 'Operating Hours',
-      value: 'Monday – Sunday: 10 AM - 8 PM',
-      description: 'Open 7 days a week',
-    },
-  ];
+  const contactMethods = shopDetails
+    ? [
+        shopDetails.supportEmail && {
+          icon: Mail,
+          title: 'Customer Support Email',
+          value: shopDetails.supportEmail,
+          description: shopDetails.email && shopDetails.email !== shopDetails.supportEmail
+            ? `General inquiries: ${shopDetails.email}`
+            : 'Email customer support',
+          link: `mailto:${shopDetails.supportEmail}`,
+        },
+        shopDetails.hotline && {
+          icon: Phone,
+          title: 'Customer Hotline',
+          value: shopDetails.hotline,
+          description: shopDetails.phoneSecondary
+            ? `Secondary: ${shopDetails.phoneSecondary}`
+            : 'Call customer support',
+          link: toTelHref(shopDetails.hotline),
+        },
+        shopDetails.whatsapp && {
+          icon: Smartphone,
+          title: 'WhatsApp',
+          value: shopDetails.whatsapp,
+          description: 'Message customer support',
+          link: toWhatsAppHref(shopDetails.whatsapp),
+        },
+        shopDetails.address && {
+          icon: MapPin,
+          title: 'Showroom Address',
+          value: shopDetails.address,
+          description: shopDetails.businessHours || 'View current opening hours',
+          link: shopDetails.googleMapsUrl || undefined,
+        },
+        shopDetails.businessHours && {
+          icon: Clock,
+          title: 'Operating Hours',
+          value: shopDetails.businessHours,
+          description: 'Current showroom hours',
+        },
+      ].filter(Boolean)
+    : [];
 
+  const policyUnavailable = 'Current policy information is temporarily unavailable.';
   const faqs = [
-    {
-      question: 'What is your return policy?',
-      answer: 'We offer hassle-free returns within 30 days of purchase. Items must be unused and in original packaging.',
-    },
-    {
-      question: 'Do you offer international shipping?',
-      answer: 'Currently, we deliver across Sri Lanka. We are expanding to regional countries soon.',
-    },
+    { question: 'What is your return policy?', answer: shopDetails?.returnPolicy || policyUnavailable },
+    { question: 'What payment methods do you accept?', answer: shopDetails?.paymentMethods || policyUnavailable },
+    { question: 'How does delivery work?', answer: shopDetails?.shippingPolicy || policyUnavailable },
+    { question: 'What warranty is included?', answer: shopDetails?.warrantyPolicy || policyUnavailable },
     {
       question: 'Are your products original?',
-      answer: 'Yes! All products are 100% original from authorized distributors. We guarantee authenticity.',
+      answer: shopDetails?.description || 'Please contact customer support for product authenticity information.',
     },
     {
-      question: 'What payment methods do you accept?',
-      answer: 'We accept Bank Transfer, Credit/Debit Cards, and Koko installments.',
-    },
-    {
-      question: 'How long does delivery take?',
-      answer: 'Standard delivery takes 2-3 business days across the island.',
-    },
-    {
-      question: 'Do you offer warranty?',
-      answer: 'Yes! All products come with original manufacturer warranties.',
+      question: 'Where is the showroom?',
+      answer: shopDetails?.address || 'Showroom information is temporarily unavailable.',
     },
   ];
 
@@ -264,6 +268,15 @@ export default function Contact() {
 
               {/* Contact Methods */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-6 sm:mt-8">
+                {!shopDetails && (
+                  <p className="sm:col-span-2 text-sm text-slate-500 dark:text-slate-400" role="status">
+                    {shopDetailsLoading
+                      ? 'Loading current shop contact details…'
+                      : shopDetailsError
+                        ? 'Shop contact details are temporarily unavailable.'
+                        : 'Shop contact details are temporarily unavailable.'}
+                  </p>
+                )}
                 {contactMethods.map((method, idx) => {
                   const Icon = method.icon;
                   const CardContent = (
@@ -390,10 +403,11 @@ export default function Contact() {
                 Quick Help Chat
               </button>
               <a
-                href="https://wa.me/94769890079?text=Hello%20NVSHOP.LK%20Support"
+                href={toWhatsAppHref(shopDetails?.whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-blue-700/60 px-6 py-3 text-xs font-bold text-white transition-colors duration-200 hover:border-white/40 hover:bg-indigo-800 hover:text-white sm:rounded-2xl sm:px-8 sm:py-4 sm:text-base"
+                aria-disabled={!shopDetails?.whatsapp}
+                className={`flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-blue-700/60 px-6 py-3 text-xs font-bold text-white transition-colors duration-200 hover:border-white/40 hover:bg-indigo-800 hover:text-white sm:rounded-2xl sm:px-8 sm:py-4 sm:text-base ${shopDetails?.whatsapp ? '' : 'pointer-events-none opacity-60'}`}
               >
                 <Smartphone className="h-4 w-4 text-emerald-300 sm:h-5 sm:w-5" aria-hidden="true" />
                 WhatsApp Live Agent

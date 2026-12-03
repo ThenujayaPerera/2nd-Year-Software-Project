@@ -23,6 +23,7 @@ import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
 
 import { useThemeStore } from "./store";
+import { ShopDetailsProvider } from "./context/ShopDetailsProvider";
 
 function AdminRedirect() {
   useEffect(() => {
@@ -62,33 +63,35 @@ function App() {
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 text-gray-900 dark:text-slate-100 transition-colors duration-200">
       <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <ScrollToTop />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/signup" element={<Register />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/product/:id" element={<ProductDetails />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/comparison" element={<Comparison />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/profile" element={<UserProfile />} />
-          <Route path="/UserProfile" element={<UserProfile />} />
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/about-us" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/faq" element={<Faq />} />
-          <Route path="/shipping-info" element={<ShippingInfo />} />
-          <Route path="/returns" element={<Returns />} />
-          <Route path="/privacy-policy" element={<Privacy />} />
-          <Route path="/terms-conditions" element={<Terms />} />
-          <Route path="/admin" element={<AdminRedirect />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <ShopDetailsProvider>
+          <ScrollToTop />
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/signup" element={<Register />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/product/:id" element={<ProductDetails />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/comparison" element={<Comparison />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/profile" element={<UserProfile />} />
+            <Route path="/UserProfile" element={<UserProfile />} />
+            <Route path="/orders" element={<Orders />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/about-us" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/faq" element={<Faq />} />
+            <Route path="/shipping-info" element={<ShippingInfo />} />
+            <Route path="/returns" element={<Returns />} />
+            <Route path="/privacy-policy" element={<Privacy />} />
+            <Route path="/terms-conditions" element={<Terms />} />
+            <Route path="/admin" element={<AdminRedirect />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </ShopDetailsProvider>
       </Router>
     </div>
   );

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useCartStore, useWishlistStore } from '../store';
 import { API_BASE_URL } from '../services/api';
+import { toWhatsAppHref, useShopDetails } from '../context/ShopDetailsContext';
 
 export const SHOWCASE_CATEGORIES = [
   {
@@ -198,6 +199,7 @@ export const SHOWCASE_CATEGORIES = [
 ];
 
 export default function CategoryShowcaseExperience({ initialCategory = 'Apple iPhone', onCategorySelect }) {
+  const { shopDetails } = useShopDetails();
   const [selectedId, setSelectedId] = useState(initialCategory);
   const [allProducts, setAllProducts] = useState([]);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -350,7 +352,7 @@ export default function CategoryShowcaseExperience({ initialCategory = 'Apple iP
                 Browse All in {selectedCategory.id} <ArrowRight className="w-4 h-4" />
               </button>
               <a
-                href="https://wa.me/94769890079"
+                href={toWhatsAppHref(shopDetails?.whatsapp) || '/contact'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-5 py-3 bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs rounded-xl transition-all flex items-center gap-2"

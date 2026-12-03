@@ -2,64 +2,62 @@ import { useState } from 'react';
 import { HelpCircle, ChevronDown, ShieldCheck, Truck, CreditCard, RefreshCw, MessageSquare } from 'lucide-react';
 import Layout from '../components/Layout';
 import { Link } from 'react-router-dom';
-
-const FAQS = [
-  {
-    category: 'Products & Authenticity',
-    icon: ShieldCheck,
-    questions: [
-      {
-        q: 'Are all products on NVSHOP.LK 100% original and genuine?',
-        a: 'Yes, absolutely! We guarantee 100% authentic, original products sourced directly from authorized brand distributors (Anker, UGREEN, Baseus, Sony, Aspor, Spigen). Every product comes with manufacturer warranty and original seal packaging.',
-      },
-      {
-        q: 'How does warranty coverage work?',
-        a: 'All our products carry standard brand warranties ranging from 6 to 18 months depending on the manufacturer. If you experience any technical defect, simply bring the item to our Ambalangoda showroom or contact our WhatsApp support team for hassle-free replacement.',
-      },
-    ],
-  },
-  {
-    category: 'Shipping & Islandwide Delivery',
-    icon: Truck,
-    questions: [
-      {
-        q: 'How fast is island-wide delivery in Sri Lanka?',
-        a: 'Orders within Colombo & Galle areas are typically delivered within 1-2 business days. For outstation areas across Sri Lanka, delivery takes 2-3 business days. Free shipping applies to orders over LKR 10,000.',
-      },
-      {
-        q: 'Can I choose Cash on Delivery (COD)?',
-        a: 'Yes! Cash on Delivery is available for all addresses across Sri Lanka. You can pay the courier in cash when your package arrives at your doorstep.',
-      },
-    ],
-  },
-  {
-    category: 'Payment Methods & Koko Installments',
-    icon: CreditCard,
-    questions: [
-      {
-        q: 'What payment options do you accept?',
-        a: 'We accept Visa, MasterCard, Bank Direct Transfers, Cash on Delivery (COD), and KOKO (buy now, pay in 3 interest-free monthly installments).',
-      },
-      {
-        q: 'How do I pay using KOKO installments?',
-        a: 'Select KOKO at checkout. You only pay 1/3 of the total amount today using your debit/credit card, and the remaining 2 installments will be automatically deducted over the next 2 months with 0% interest.',
-      },
-    ],
-  },
-  {
-    category: 'Returns & Exchange Policy',
-    icon: RefreshCw,
-    questions: [
-      {
-        q: 'What is your return & replacement policy?',
-        a: 'We offer an easy 7-day return policy for unopened items or manufacturing defects. Items must be returned in original packaging with all accessories included.',
-      },
-    ],
-  },
-];
+import { toWhatsAppHref, useShopDetails } from '../context/ShopDetailsContext';
 
 export default function Faq() {
+  const { shopDetails } = useShopDetails();
   const [openIdx, setOpenIdx] = useState('0-0');
+  const policyUnavailable = 'Current policy information is temporarily unavailable.';
+  const FAQS = [
+    {
+      category: 'Products & Authenticity',
+      icon: ShieldCheck,
+      questions: [
+        {
+          q: 'Are all products on NVSHOP.LK 100% original and genuine?',
+          a: shopDetails?.description || 'Please contact customer support for product information.',
+        },
+        {
+          q: 'How does warranty coverage work?',
+          a: shopDetails?.warrantyPolicy || policyUnavailable,
+        },
+      ],
+    },
+    {
+      category: 'Shipping & Islandwide Delivery',
+      icon: Truck,
+      questions: [
+        {
+          q: 'How does island-wide delivery work?',
+          a: shopDetails?.shippingPolicy || policyUnavailable,
+        },
+        {
+          q: 'Can I choose Cash on Delivery (COD)?',
+          a: shopDetails?.shippingPolicy || policyUnavailable,
+        },
+      ],
+    },
+    {
+      category: 'Payment Methods',
+      icon: CreditCard,
+      questions: [
+        {
+          q: 'What payment options do you accept?',
+          a: shopDetails?.paymentMethods || policyUnavailable,
+        },
+      ],
+    },
+    {
+      category: 'Returns & Exchange Policy',
+      icon: RefreshCw,
+      questions: [
+        {
+          q: 'What is your return & replacement policy?',
+          a: shopDetails?.returnPolicy || policyUnavailable,
+        },
+      ],
+    },
+  ];
 
   const toggleAccordion = (idxStr) => {
     setOpenIdx(openIdx === idxStr ? null : idxStr);
@@ -136,7 +134,7 @@ export default function Faq() {
             </p>
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
               <a
-                href="https://wa.me/94769890079"
+                href={toWhatsAppHref(shopDetails?.whatsapp) || '/contact'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-white text-slate-900 px-6 sm:px-8 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-bold hover:bg-blue-50 transition-colors flex items-center justify-center gap-2 text-xs sm:text-base"

@@ -216,12 +216,7 @@ export const useThemeStore = create((set, get) => ({
   initTheme: () => {
     if (typeof window === 'undefined') return;
     const savedTheme = localStorage.getItem('theme');
-    let isDark = false;
-    if (savedTheme !== null) {
-      isDark = savedTheme === 'dark';
-    } else {
-      isDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    }
+    const isDark = savedTheme === 'dark';
 
     if (isDark) {
       document.documentElement.classList.add('dark');
@@ -229,17 +224,6 @@ export const useThemeStore = create((set, get) => ({
       document.documentElement.classList.remove('dark');
     }
     set({ darkMode: isDark });
-
-    if (window.matchMedia) {
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const handleSystemChange = (e) => {
-        if (localStorage.getItem('theme') === null) {
-          get().setTheme(e.matches);
-        }
-      };
-      mediaQuery.removeEventListener?.('change', handleSystemChange);
-      mediaQuery.addEventListener?.('change', handleSystemChange);
-    }
   },
 
   toggleDarkMode: () =>
