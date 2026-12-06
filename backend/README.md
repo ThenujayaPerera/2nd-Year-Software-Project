@@ -120,6 +120,18 @@ logging.level.com.example.back_end=DEBUG
 
 The customer profile now stores address line 2, city, district, province, postal code, and delivery instructions. Order items also retain the warranty period captured at checkout. With `ddl-auto=update`, Hibernate adds these nullable columns to existing databases without deleting existing profile or order data.
 
+### Authentication Secrets
+
+Set these variables in the backend deployment environment; never commit their values:
+
+- `JWT_SECRET`: stable random secret of at least 32 bytes, used to sign 30-minute bearer tokens.
+- `BOOTSTRAP_ADMIN_EMAIL`: email address for the initial super administrator.
+- `BOOTSTRAP_ADMIN_PASSWORD`: initial password of at least 12 characters. Configure it alongside the email.
+- `CORS_ALLOWED_ORIGINS`: comma-separated exact frontend origins. The default allows the production storefront and local development ports; wildcard origins are rejected. Add the admin frontend's production origin here if it is hosted separately.
+
+The bootstrap administrator is created or reset from these values at startup. Existing plaintext passwords are migrated to BCrypt. Legacy seeded accounts with known demo passwords are disabled.
+OTP challenges are stored as BCrypt hashes in the database, expire after 10 minutes, and are invalidated after five failed attempts. Resend requests are not capped. JWT revocations are checked against the database and expired revocation records are periodically removed.
+
 ## Running the Application
 
 ### Using Gradle (Recommended)
@@ -346,7 +358,7 @@ Response: 200 OK
 
 - **Spring Boot 4.1.0** - Web framework
 - **Spring Data JPA** - Database access
-- **Spring Security** - Password encoding
+- **Spring Security** - BCrypt password hashing, signed bearer-token authentication, and role-based endpoint authorization
 - **MySQL Connector** - Database driver
 - **Lombok** - Reduce boilerplate code
 - **Jakarta Validation** - Input validation
@@ -408,8 +420,6 @@ Solution: Run ./gradlew clean build
 
 ## Future Enhancements
 
-- [ ] JWT Authentication
-- [ ] Role-Based Access Control (RBAC)
 - [ ] Email verification
 - [ ] Password reset functionality
 - [ ] API Documentation (Swagger/OpenAPI)

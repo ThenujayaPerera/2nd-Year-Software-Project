@@ -3,11 +3,14 @@ package com.example.back_end.controller;
 import com.example.back_end.dto.ReviewRequestDTO;
 import com.example.back_end.entity.Review;
 import com.example.back_end.service.ReviewService;
+import com.example.back_end.security.AuthenticatedPrincipal;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,7 +19,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 @Slf4j
-@CrossOrigin(origins = "*", maxAge = 3600)
 public class ReviewController {
 
     @Autowired
@@ -27,7 +29,10 @@ public class ReviewController {
      * POST /api/reviews
      */
     @PostMapping("/reviews")
-    public ResponseEntity<?> submitReview(@Valid @RequestBody ReviewRequestDTO request) {
+    public ResponseEntity<?> submitReview(
+            @Valid @RequestBody ReviewRequestDTO request,
+            @AuthenticationPrincipal AuthenticatedPrincipal principal) {
+        request.setUserEmail(principal.email());
         log.info("Received review submission for product ID: {}", request.getProductId());
         try {
             Review review = reviewService.submitReview(request);
@@ -63,8 +68,13 @@ public class ReviewController {
      * GET /api/reviews/user?email=...
      */
     @GetMapping("/reviews/user")
-    public ResponseEntity<List<Review>> getUserReviews(@RequestParam String email) {
-        return ResponseEntity.ok(reviewService.getUserReviews(email));
+    public ResponseEntity<List<Review>> getUserReviews(
+            @RequestParam String email,
+            @AuthenticationPrincipal AuthenticatedPrincipal principal) {
+        if (!principal.adminAccount() && !principal.email().equalsIgnoreCase(email)) {
+            throw new AccessDeniedException("You may only access your own reviews.");
+        }
+        return ResponseEntity.ok(reviewService.getUserReviews(principal.adminAccount() ? email : principal.email()));
     }
 
     /**

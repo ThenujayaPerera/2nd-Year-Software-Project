@@ -36,7 +36,9 @@ export const authAPI = {
   verifyOtp: (data) => api.post('/auth/register/verify', data),
   requestForgotPasswordOtp: (data) => api.post('/auth/forgot-password/request-otp', data),
   resetPasswordWithOtp: (data) => api.post('/auth/forgot-password/reset', data),
-  logout: () => api.post('/auth/logout'),
+  logout: (token) => api.post('/auth/logout', null, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  }),
   refreshToken: () => api.post('/auth/refresh'),
   verifyToken: () => api.get('/auth/verify'),
 };

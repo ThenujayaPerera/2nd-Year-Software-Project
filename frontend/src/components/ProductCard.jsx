@@ -122,7 +122,7 @@ export default function ProductCard({ product, onAddToCart, onViewDetails }) {
           </span>
           <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
             <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-            <span className="text-[10px] sm:text-xs font-bold text-slate-700 dark:text-slate-300">{product.rating || '4.5'}</span>
+            <span className="text-[10px] sm:text-xs font-bold text-slate-700 dark:text-slate-300">{product.rating ?? '5.0'}</span>
           </div>
         </div>
 

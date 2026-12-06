@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Truck, Search, Plus, Pencil, Trash2, X, Building2, Phone, Mail, Package } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
+import { fetchWithAdminAuth as fetch } from '../config/adminFetch';
 
 export default function SuppliersTab() {
   const [suppliers, setSuppliers] = useState([]);

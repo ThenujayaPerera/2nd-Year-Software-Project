@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { authAPI } from './services/api';
 
 // Cart Store
 export const useCartStore = create((set) => ({
@@ -88,14 +89,20 @@ export const useAuthStore = create((set) => ({
     };
   }),
 
-  logout: () => set(() => {
+  logout: () => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      authAPI.logout(token).catch((error) => {
+        console.warn('Unable to revoke the session on the server.', error);
+      });
+    }
     localStorage.removeItem('user');
     localStorage.removeItem('token');
-    return { 
+    return set(() => ({
       user: null,
       isAuthenticated: false 
-    };
-  }),
+    }));
+  },
 
   setUser: (userData) => set(() => {
     localStorage.setItem('user', JSON.stringify(userData));

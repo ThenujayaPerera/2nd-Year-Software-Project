@@ -10,6 +10,9 @@ import com.example.back_end.repository.ProductRepository;
 import com.example.back_end.repository.ReviewRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +30,15 @@ public class ReviewService {
 
     @Autowired
     private OrderRepository orderRepository;
+
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    @CacheEvict(cacheNames = "products", allEntries = true)
+    public void refreshAllProductRatings() {
+        for (Product product : productRepository.findAll()) {
+            recalculateProductRating(product.getId());
+        }
+    }
 
     /**
      * Submit a customer review after product delivery
@@ -112,6 +124,7 @@ public class ReviewService {
      * Admin: Approve or Reject a review
      */
     @Transactional
+    @CacheEvict(cacheNames = "products", allEntries = true)
     public Review updateReviewStatus(Long reviewId, String status, String adminNotes) {
         log.info("Updating review ID {} status to {}", reviewId, status);
         Review review = reviewRepository.findById(reviewId)
@@ -133,6 +146,7 @@ public class ReviewService {
      * Admin: Delete review
      */
     @Transactional
+    @CacheEvict(cacheNames = "products", allEntries = true)
     public void deleteReview(Long reviewId) {
         log.info("Deleting review ID {}", reviewId);
         Review review = reviewRepository.findById(reviewId)
@@ -147,9 +161,15 @@ public class ReviewService {
         Long count = reviewRepository.countByProductIdAndStatus(productId, "APPROVED");
 
         productRepository.findById(productId).ifPresent(p -> {
-            if (count != null && count > 0 && avg != null) {
+            if (count > 0) {
+                if (avg == null) {
+                    throw new IllegalStateException("Approved reviews have no average rating for product " + productId);
+                }
                 p.setRating(Math.round(avg * 10.0) / 10.0);
-                p.setReviews(count.intValue());
+                p.setReviews(Math.toIntExact(count));
+            } else {
+                p.setRating(5.0);
+                p.setReviews(0);
             }
             productRepository.save(p);
             log.info("Updated product ID {} rating to {} based on {} approved reviews", productId, p.getRating(), p.getReviews());

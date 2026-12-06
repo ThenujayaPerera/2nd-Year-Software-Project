@@ -148,7 +148,7 @@ export default function ProductDetails() {
   const totalReviews = reviews.length;
   const avgRating = totalReviews > 0
     ? (reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / totalReviews).toFixed(1)
-    : (product.rating ? Number(product.rating).toFixed(1) : '5.0');
+    : '5.0';
 
   const starCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
   reviews.forEach((r) => {

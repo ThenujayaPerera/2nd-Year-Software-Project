@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import axios from 'axios';
-import { ShieldCheck, Eye, EyeOff, ShieldAlert, Key, User } from 'lucide-react';
+import { ShieldCheck, Eye, EyeOff, ShieldAlert, User } from 'lucide-react';
 import Admin from './pages/Admin';
+import adminApi from './config/adminApi';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -85,13 +86,13 @@ function AdminLogin({ onLogin }) {
     setError('');
 
     const trimmedEmail = email.trim();
-    const trimmedPassword = password.trim();
+    const submittedPassword = password;
 
     try {
       // First try configured host
       const res = await axios.post(`${AUTH_BASE}/login`, { 
         email: trimmedEmail, 
-        password: trimmedPassword 
+        password: submittedPassword
       });
       if (res.data) {
         onLogin(res.data);
@@ -101,7 +102,7 @@ function AdminLogin({ onLogin }) {
       try {
         const fallbackRes = await axios.post(`${AUTH_BASE}/login`, { 
           email: trimmedEmail, 
-          password: trimmedPassword 
+          password: submittedPassword
         });
         if (fallbackRes.data) {
           onLogin(fallbackRes.data);
@@ -121,12 +122,6 @@ function AdminLogin({ onLogin }) {
     } finally {
       setLoading(false);
     }
-  };
-
-  const fillCredentials = (userEmail, userPass) => {
-    setEmail(userEmail);
-    setPassword(userPass);
-    setError('');
   };
 
   return (
@@ -150,29 +145,6 @@ function AdminLogin({ onLogin }) {
             </div>
           )}
 
-          {/* Quick Fill Credentials Bar */}
-          <div className="mb-6 p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              Quick Sign In (Default Accounts)
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => fillCredentials('superadmin@example.com', 'admin123')}
-                className="flex-1 py-1.5 px-2 bg-white border border-slate-200 hover:border-blue-400 rounded-xl text-[11px] font-bold text-slate-700 hover:text-blue-600 transition-all shadow-xs cursor-pointer"
-              >
-                Super Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => fillCredentials('admin@nvshop.lk', 'admin123')}
-                className="flex-1 py-1.5 px-2 bg-white border border-slate-200 hover:border-blue-400 rounded-xl text-[11px] font-bold text-slate-700 hover:text-blue-600 transition-all shadow-xs cursor-pointer"
-              >
-                Operations Admin
-              </button>
-            </div>
-          </div>
-
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -186,7 +158,7 @@ function AdminLogin({ onLogin }) {
                   className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all bg-slate-50 focus:bg-white"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="superadmin@example.com or admin"
+                  placeholder="Enter your administrator email"
                 />
                 <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
@@ -226,9 +198,6 @@ function AdminLogin({ onLogin }) {
             </button>
           </form>
 
-          <p className="text-[11px] text-slate-400 text-center mt-6">
-            Default Password: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-mono">admin123</code>
-          </p>
         </div>
       </div>
     </div>
@@ -239,7 +208,12 @@ export default function App() {
   const [admin, setAdmin] = useState(() => {
     try {
       const stored = localStorage.getItem('nvshop_admin_session');
-      return stored ? JSON.parse(stored) : null;
+      const session = stored ? JSON.parse(stored) : null;
+      if (!session?.token) {
+        localStorage.removeItem('nvshop_admin_session');
+        return null;
+      }
+      return session;
     } catch (e) {
       return null;
     }
@@ -255,6 +229,13 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    if (admin?.token) {
+      adminApi.post('/auth/logout', null, {
+        headers: { Authorization: `Bearer ${admin.token}` },
+      }).catch((error) => {
+        console.warn('Unable to revoke the administrator session on the server.', error);
+      });
+    }
     setAdmin(null);
     try {
       localStorage.removeItem('nvshop_admin_session');

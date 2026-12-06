@@ -50,6 +50,12 @@ const extractProductFeatures = (product) => {
   return ['Authentic genuine product with official manufacturer warranty.'];
 };
 
+const productRatingSummary = (product) => {
+  const reviewCount = Number(product.reviews) || 0;
+  if (reviewCount === 0) return 'No approved customer ratings yet (display default: 5.0/5)';
+  return `${Number(product.rating ?? 5).toFixed(1)} out of 5 stars from ${reviewCount} approved reviews`;
+};
+
 export default function Comparison() {
   const { comparison, removeFromComparison, clearComparison } = useComparisonStore();
   const { addToCart } = useCartStore();
@@ -117,16 +123,16 @@ export default function Comparison() {
         ],
         strengthsP1: [
           `Primary device function with official ${p1.warranty || 'warranty'}`,
-          `Rated ${p1.rating || 4.5} out of 5 stars by verified buyers`
+          `Customer rating: ${productRatingSummary(p1)}`
         ],
         strengthsP2: [
           `Specialized protective or complementary companion for your setup`,
-          `High durability rating of ${p2.rating || 4.5} out of 5 stars`
+          `Customer rating: ${productRatingSummary(p2)}`
         ],
         ...(p3 ? {
           strengthsP3: [
             `Complementary accessory or device with official ${p3.warranty || 'warranty'}`,
-            `Customer rating of ${p3.rating || 4.5} out of 5 stars`
+            `Customer rating: ${productRatingSummary(p3)}`
           ],
           bestForP3: `Buyers looking for ${p3.category || 'this'} hardware.`
         } : {}),
@@ -157,9 +163,9 @@ export default function Comparison() {
         },
         {
           feature: "Customer Rating",
-          product1: `${p1.rating || 4.5} / 5.0 Stars`,
-          product2: `${p2.rating || 4.5} / 5.0 Stars`,
-          ...(p3 ? { product3: `${p3.rating || 4.5} / 5.0 Stars` } : {})
+          product1: productRatingSummary(p1),
+          product2: productRatingSummary(p2),
+          ...(p3 ? { product3: productRatingSummary(p3) } : {})
         },
         {
           feature: "Stock Availability",
@@ -171,18 +177,18 @@ export default function Comparison() {
       strengthsP1: [
         `Priced at Rs. ${p1.price?.toLocaleString()}`,
         `Official company warranty: ${p1.warranty || 'Available'}`,
-        `Customer satisfaction rating of ${p1.rating || 4.5} stars`
+        `Customer rating: ${productRatingSummary(p1)}`
       ],
       strengthsP2: [
         `Priced at Rs. ${p2.price?.toLocaleString()}`,
         `Official company warranty: ${p2.warranty || 'Available'}`,
-        `Customer satisfaction rating of ${p2.rating || 4.5} stars`
+        `Customer rating: ${productRatingSummary(p2)}`
       ],
       ...(p3 ? {
         strengthsP3: [
           `Priced at Rs. ${p3.price?.toLocaleString()}`,
           `Official company warranty: ${p3.warranty || 'Available'}`,
-          `Customer satisfaction rating of ${p3.rating || 4.5} stars`
+          `Customer rating: ${productRatingSummary(p3)}`
         ],
         bestForP3: `Buyers prioritizing ${p3.name} with verified official warranty.`
       } : {}),
@@ -506,8 +512,8 @@ export default function Comparison() {
                       <td key={product.id} className="px-4 sm:px-6 py-4 text-center">
                         <div className="flex items-center justify-center gap-1">
                           <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                          <span className="text-sm font-bold text-slate-900 dark:text-white">{product.rating}</span>
-                          <span className="text-slate-400 dark:text-slate-500 text-[11px]">({product.reviews || 12})</span>
+                          <span className="text-sm font-bold text-slate-900 dark:text-white">{Number(product.rating ?? 5).toFixed(1)}</span>
+                          <span className="text-slate-400 dark:text-slate-500 text-[11px]">({product.reviews ?? 0})</span>
                         </div>
                       </td>
                     ))}

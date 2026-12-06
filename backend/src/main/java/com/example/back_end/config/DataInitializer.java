@@ -15,11 +15,14 @@ import com.example.back_end.repository.HeroSlideRepository;
 import com.example.back_end.repository.ShowroomPhotoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 
 @Component
@@ -35,42 +38,16 @@ public class DataInitializer implements CommandLineRunner {
     private final ShowroomPhotoRepository showroomPhotoRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${app.bootstrap-admin.email:}")
+    private String bootstrapAdminEmail;
+
+    @Value("${app.bootstrap-admin.password:}")
+    private String bootstrapAdminPassword;
+
     @Override
     public void run(String... args) {
-        if (userRepository.count() == 0) {
-            log.info("Seeding initial users into database...");
-            User admin = new User();
-            admin.setName("Admin User");
-            admin.setEmail("admin@example.com");
-            admin.setRole("admin");
-            admin.setPassword(passwordEncoder.encode("admin123"));
-            admin.setIsActive(true);
-            admin.setIsEmailVerified(true);
-            admin.setIsPhoneVerified(true);
-
-            User user = new User();
-            user.setName("John Doe");
-            user.setEmail("john@example.com");
-            user.setRole("user");
-            user.setPassword(passwordEncoder.encode("user123"));
-            user.setIsActive(true);
-            user.setIsEmailVerified(true);
-            user.setIsPhoneVerified(true);
-
-            userRepository.saveAll(List.of(admin, user));
-            log.info("Users seeded successfully.");
-        }
-
-        if (adminRepository.count() == 0) {
-            log.info("Seeding initial separate Admin...");
-            Admin realAdmin = new Admin();
-            realAdmin.setName("Super Admin");
-            realAdmin.setEmail("superadmin@example.com");
-            realAdmin.setPassword("admin123");
-            realAdmin.setRole("SUPER_ADMIN");
-            adminRepository.save(realAdmin);
-            log.info("Separate Admin seeded successfully.");
-        }
+        migrateLegacyPasswords();
+        configureBootstrapAdmin();
 
         // Initialize Home Config Data if empty
         if (heroSlideRepository.count() == 0) {
@@ -601,6 +578,79 @@ public class DataInitializer implements CommandLineRunner {
             o2.setItems(items2);
             orderRepository.save(o2);
         }
+    }
+
+    private void migrateLegacyPasswords() {
+        for (User user : userRepository.findAll()) {
+            String password = user.getPassword();
+            if (isSeededDefault(user.getEmail(), password, "admin@example.com", "admin123")
+                    || isSeededDefault(user.getEmail(), password, "john@example.com", "user123")) {
+                user.setPassword(passwordEncoder.encode(generateRandomPassword()));
+                user.setIsActive(false);
+                userRepository.save(user);
+                log.warn("Disabled a seeded account using a known default password; provision a replacement account.");
+            } else if (password != null && !isBcryptPassword(password)) {
+                user.setPassword(passwordEncoder.encode(password));
+                userRepository.save(user);
+            }
+        }
+
+        for (Admin admin : adminRepository.findAll()) {
+            String password = admin.getPassword();
+            if (isSeededDefault(admin.getEmail(), password, "superadmin@example.com", "admin123")) {
+                admin.setPassword(passwordEncoder.encode(generateRandomPassword()));
+                admin.setIsActive(false);
+                adminRepository.save(admin);
+                log.warn("Disabled a seeded administrator using a known default password; provision a replacement administrator.");
+            } else if (password != null && !isBcryptPassword(password)) {
+                admin.setPassword(passwordEncoder.encode(password));
+                adminRepository.save(admin);
+            }
+        }
+    }
+
+    private void configureBootstrapAdmin() {
+        boolean hasEmail = bootstrapAdminEmail != null && !bootstrapAdminEmail.isBlank();
+        boolean hasPassword = bootstrapAdminPassword != null && !bootstrapAdminPassword.isBlank();
+        if (!hasEmail && !hasPassword) {
+            return;
+        }
+        if (!hasEmail || !hasPassword) {
+            throw new IllegalStateException("BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD must be configured together.");
+        }
+        if (bootstrapAdminPassword.length() < 12) {
+            throw new IllegalStateException("BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters.");
+        }
+
+        String email = bootstrapAdminEmail.trim();
+        Admin admin = adminRepository.findByEmailIgnoreCase(email).orElseGet(Admin::new);
+        if (admin.getName() == null) {
+            admin.setName("Super Admin");
+        }
+        admin.setEmail(email);
+        admin.setPassword(passwordEncoder.encode(bootstrapAdminPassword));
+        admin.setRole("SUPER_ADMIN");
+        admin.setIsActive(true);
+        adminRepository.save(admin);
+        log.info("Bootstrap administrator provisioned from environment configuration.");
+    }
+
+    private boolean isSeededDefault(String email, String password, String defaultEmail, String defaultPassword) {
+        if (email == null || !email.equalsIgnoreCase(defaultEmail) || password == null) {
+            return false;
+        }
+        return defaultPassword.equals(password)
+                || (isBcryptPassword(password) && passwordEncoder.matches(defaultPassword, password));
+    }
+
+    private boolean isBcryptPassword(String password) {
+        return password.startsWith("$2a$") || password.startsWith("$2b$") || password.startsWith("$2y$");
+    }
+
+    private String generateRandomPassword() {
+        byte[] randomBytes = new byte[32];
+        new SecureRandom().nextBytes(randomBytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
     }
 
     private Product createProduct(String name, Double price, Double originalPrice, String category, String brand, Double rating, Integer reviews, String image, Integer discount, Boolean isNew, Integer stock, String warranty, String returnPeriod, String description) {

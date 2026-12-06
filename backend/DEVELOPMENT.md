@@ -82,6 +82,7 @@ docker-compose down
 ✅ REST API endpoints
 ✅ Database persistence with JPA
 ✅ Password encryption with BCrypt
+✅ Signed bearer-token authentication with role-based access control
 ✅ Input validation
 ✅ Global exception handling
 ✅ Logging configuration
@@ -89,7 +90,7 @@ docker-compose down
 ✅ Docker support
 
 ### To Add
-- [ ] JWT Authentication
+- [ ] Token revocation / refresh-token support
 - [ ] Role-based access control
 - [ ] Pagination
 - [ ] API documentation (Swagger)

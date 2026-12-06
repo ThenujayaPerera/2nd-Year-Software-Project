@@ -4,6 +4,7 @@ import {
   AlertCircle, MessageSquare, Clock, Filter, ThumbsUp, ThumbsDown
 } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
+import { fetchWithAdminAuth as fetch } from '../config/adminFetch';
 
 const API_BASE = `${API_BASE_URL}/admin`;
 

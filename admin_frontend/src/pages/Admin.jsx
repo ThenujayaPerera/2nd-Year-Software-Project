@@ -13,8 +13,10 @@ import SuppliersTab from '../components/SuppliersTab';
 import ShopSettingsTab from '../components/ShopSettingsTab';
 import ReviewsTab from '../components/ReviewsTab';
 import { API_BASE_URL } from '../config/api';
+import { fetchWithAdminAuth as fetch } from '../config/adminFetch';
 
 export default function Admin({ admin, onLogout }) {
+  const isSuperAdmin = admin?.role?.toUpperCase() === 'SUPER_ADMIN';
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -90,7 +92,7 @@ export default function Admin({ admin, onLogout }) {
         fetch(`${API_BASE_URL}/products`),
         fetch(`${API_BASE_URL}/admin/users`),
         fetch(`${API_BASE_URL}/admin/payments`),
-        fetch(`${API_BASE_URL}/admin/admins`),
+        isSuperAdmin ? fetch(`${API_BASE_URL}/admin/admins`) : Promise.resolve(null),
       ]);
 
       if (repRes.ok) {
@@ -113,7 +115,7 @@ export default function Admin({ admin, onLogout }) {
         const pymts = await payRes.json();
         setPayments(pymts);
       }
-      if (adminRes.ok) {
+      if (adminRes?.ok) {
         setAdminsList(await adminRes.json());
       }
 
@@ -635,7 +637,7 @@ export default function Admin({ admin, onLogout }) {
     { id: 'orders', label: `Orders (${orders.length})`, icon: ShoppingCart },
     { id: 'reviews', label: pendingReviewsCount > 0 ? `Reviews (${pendingReviewsCount} Pending)` : 'Reviews & Ratings', icon: MessageSquare },
     { id: 'users', label: `Users (${usersList.length})`, icon: Users },
-    { id: 'admins', label: `Admins (${adminsList.length})`, icon: ShieldCheck },
+    ...(isSuperAdmin ? [{ id: 'admins', label: `Admins (${adminsList.length})`, icon: ShieldCheck }] : []),
     { id: 'payments', label: `Transactions (${payments.length})`, icon: CreditCard },
     { id: 'customize', label: 'Customize Home', icon: ImageIcon },
     { id: 'shop', label: 'Store & AI Knowledge', icon: Store },
@@ -2203,9 +2205,9 @@ export default function Admin({ admin, onLogout }) {
                   </div>
 
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Master Password (min 6 characters)</label>
+                    <label className="block font-bold text-slate-700 mb-1">Admin Password (min 12 characters)</label>
                     <input 
-                      type="password" required minLength={6}
+                      type="password" required minLength={12}
                       value={newAdmin.password} 
                       onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })}
                       placeholder="••••••••"

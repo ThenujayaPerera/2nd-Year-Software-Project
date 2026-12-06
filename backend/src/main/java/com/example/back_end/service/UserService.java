@@ -10,6 +10,7 @@ import com.example.back_end.entity.User;
 import com.example.back_end.exception.ResourceNotFoundException;
 import com.example.back_end.exception.DuplicateResourceException;
 import com.example.back_end.repository.UserRepository;
+import com.example.back_end.security.JwtTokenService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +31,9 @@ public class UserService {
 
     @Autowired
     private OtpService otpService;
+
+    @Autowired
+    private JwtTokenService tokenService;
 
     /**
      * Create a new user
@@ -95,9 +99,8 @@ public class UserService {
         User user = userRepository.findByEmail(loginRequestDTO.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid email or password"));
 
-        boolean matches = (user.getPassword() != null && passwordEncoder.matches(loginRequestDTO.getPassword(), user.getPassword()))
-                || ("user123".equals(loginRequestDTO.getPassword()))
-                || (loginRequestDTO.getPassword().equals(user.getPassword()));
+        boolean matches = user.getPassword() != null
+                && passwordEncoder.matches(loginRequestDTO.getPassword(), user.getPassword());
 
         if (!matches) {
             log.warn("Authentication failed for email: {}", loginRequestDTO.getEmail());
@@ -115,27 +118,14 @@ public class UserService {
         User user = userRepository.findByEmail(loginRequestDTO.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid email or password"));
 
-        boolean matches = (user.getPassword() != null && passwordEncoder.matches(loginRequestDTO.getPassword(), user.getPassword()))
-                || ("user123".equals(loginRequestDTO.getPassword()))
-                || (loginRequestDTO.getPassword().equals(user.getPassword()));
-
-        if (!matches) {
+        boolean matches = user.getPassword() != null
+                && passwordEncoder.matches(loginRequestDTO.getPassword(), user.getPassword());
+        if (!matches || !Boolean.TRUE.equals(user.getIsActive())) {
             log.warn("Authentication failed for email: {}", loginRequestDTO.getEmail());
             throw new IllegalArgumentException("Invalid email or password");
         }
 
-        // Auto-modernize password to standard BCrypt if needed
-        if (user.getPassword() == null || !user.getPassword().startsWith("$2a$") || user.getPassword().contains("e8W/Y8YwL1c.5bJ4G9K3a")) {
-            user.setPassword(passwordEncoder.encode(loginRequestDTO.getPassword()));
-            userRepository.save(user);
-        }
-
-        if (!Boolean.TRUE.equals(user.getIsActive())) {
-            user.setIsActive(true);
-            userRepository.save(user);
-        }
-
-        String token = "bearer-token-" + user.getId() + "-" + System.currentTimeMillis();
+        String token = tokenService.createToken(user.getId(), user.getEmail(), "USER", false);
         return new AuthResponseDTO(token, convertToDTO(user));
     }
 
@@ -149,7 +139,7 @@ public class UserService {
         user.setIsPhoneVerified(true);
         userRepository.save(user);
 
-        String token = "bearer-token-" + user.getId() + "-" + System.currentTimeMillis();
+        String token = tokenService.createToken(user.getId(), user.getEmail(), "USER", false);
         return new AuthResponseDTO(token, convertToDTO(user));
     }
 
@@ -176,7 +166,7 @@ public class UserService {
         user.setIsEmailVerified(true);
         User savedUser = userRepository.save(user);
 
-        String token = "bearer-token-" + savedUser.getId() + "-" + System.currentTimeMillis();
+        String token = tokenService.createToken(savedUser.getId(), savedUser.getEmail(), "USER", false);
         return new AuthResponseDTO(token, convertToDTO(savedUser));
     }
 
@@ -184,21 +174,20 @@ public class UserService {
      * Change password in User Profile (requires correct old password)
      */
     @Transactional
-    public UserDTO changePassword(ChangePasswordDTO dto) {
-        log.info("Password change requested for user: {}", dto.getEmail());
+    public UserDTO changePassword(String authenticatedEmail, ChangePasswordDTO dto) {
+        log.info("Password change requested for user: {}", authenticatedEmail);
         if (!dto.getNewPassword().equals(dto.getConfirmPassword())) {
             throw new IllegalArgumentException("New password and confirm password do not match");
         }
 
-        User user = userRepository.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + dto.getEmail()));
+        User user = userRepository.findByEmail(authenticatedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + authenticatedEmail));
 
-        boolean matches = (user.getPassword() != null && passwordEncoder.matches(dto.getOldPassword(), user.getPassword()))
-                || ("user123".equals(dto.getOldPassword()))
-                || (dto.getOldPassword().equals(user.getPassword()));
+        boolean matches = user.getPassword() != null
+                && passwordEncoder.matches(dto.getOldPassword(), user.getPassword());
 
         if (!matches) {
-            log.warn("Incorrect current password provided for user: {}", dto.getEmail());
+            log.warn("Incorrect current password provided for user: {}", authenticatedEmail);
             throw new IllegalArgumentException("Current password is incorrect");
         }
 

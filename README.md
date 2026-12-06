@@ -131,7 +131,7 @@ npm run dev
 |  RAILWAY CLOUD CONTAINER: https://2nd-year-software-project-production.up.railway.app/api
 |                                                                                 |
 |  [Security & Routing]                                                           |
-|    ├── Spring Security Filter Chain (BCrypt Password Hashing, Stateless API)    |
+|    ├── Spring Security Filter Chain (BCrypt, Signed JWT, Role-Based Access)      |
 |    └── Cross-Origin Resource Sharing (CORS) Filter (*, Localhost, Production)   |
 |                                                                                 |
 |  [REST API Controllers]                                                         |
@@ -278,9 +278,13 @@ Admin portal opens on `http://localhost:5174`.
 
 ## 🔒 Security & Data Protection
 
-- **Password Hashing**: BCrypt with salted rounds. Passwords are never stored in plain text.
+- **Password Hashing**: BCrypt hashes passwords for customer and administrator accounts.
+- **API Authentication**: Short-lived, HMAC-signed bearer tokens authenticate users and administrators; API access is denied by default.
+- **Authorization**: Administrative routes require an admin role, and customer profile, order, and review access is scoped to the signed-in customer.
+- **Administrator Provisioning**: Configure `JWT_SECRET` (at least 32 bytes), `BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD` (at least 12 characters) as deployment secrets. Do not commit these values. The configured bootstrap account is provisioned as a super administrator.
+- **Legacy Credentials**: Existing plaintext passwords are migrated to BCrypt on startup. Known demo accounts using the old seeded passwords are disabled and must be replaced through bootstrap configuration.
 - **SQL Injection Prevention**: 100% parameterized queries via Spring Data JPA and Hibernate ORM.
-- **CORS Policies**: Restricted origins configured in `SecurityConfig.java` to prevent cross-site request forgery.
+- **CORS**: Origins are configured through `CORS_ALLOWED_ORIGINS`; bearer-token requests do not use cross-origin cookies.
 - **Connection Health**: HikariCP connection test queries (`SELECT 1`) prevent broken connection errors with Supabase poolers.
 
 ---

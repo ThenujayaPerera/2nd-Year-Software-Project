@@ -3,6 +3,7 @@ package com.example.back_end;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -11,6 +12,7 @@ import java.util.Properties;
 
 @SpringBootApplication
 @EnableCaching
+@EnableScheduling
 public class BackEndApplication {
 
     public static void main(String[] args) {

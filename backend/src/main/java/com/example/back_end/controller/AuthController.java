@@ -5,15 +5,18 @@ import com.example.back_end.dto.LoginRequestDTO;
 import com.example.back_end.dto.OtpResponseDTO;
 import com.example.back_end.dto.OtpVerifyDTO;
 import com.example.back_end.dto.UserCreateDTO;
+import com.example.back_end.security.AuthenticatedPrincipal;
 import com.example.back_end.service.MailService;
 import com.example.back_end.service.OtpService;
 import com.example.back_end.service.SmsService;
+import com.example.back_end.service.TokenRevocationService;
 import com.example.back_end.service.UserService;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +25,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/auth")
 @Slf4j
-@CrossOrigin(origins = "*", maxAge = 3600)
 public class AuthController {
 
     @Autowired
@@ -36,6 +38,9 @@ public class AuthController {
 
     @Autowired
     private SmsService smsService;
+
+    @Autowired
+    private TokenRevocationService tokenRevocationService;
 
     /**
      * Register a new user (Step 1: Save unverified user & send OTP to Email & Mobile Phone)
@@ -174,7 +179,9 @@ public class AuthController {
      * POST /api/auth/logout
      */
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout() {
+    public ResponseEntity<Map<String, String>> logout(
+            @AuthenticationPrincipal AuthenticatedPrincipal principal) {
+        tokenRevocationService.revoke(principal.tokenId(), principal.expiresAtEpochSeconds());
         return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
     }
 }

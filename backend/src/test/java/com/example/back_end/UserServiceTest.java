@@ -2,6 +2,7 @@ package com.example.back_end;
 
 import com.example.back_end.dto.UserCreateDTO;
 import com.example.back_end.dto.UserDTO;
+import com.example.back_end.dto.LoginRequestDTO;
 import com.example.back_end.entity.User;
 import com.example.back_end.exception.DuplicateResourceException;
 import com.example.back_end.exception.ResourceNotFoundException;
@@ -104,5 +105,18 @@ class UserServiceTest {
         userService.deleteUser(1L);
 
         verify(userRepository, times(1)).delete(testUser);
+    }
+
+    @Test
+    void authenticateRejectsUniversalPasswordAndPlaintextEquality() {
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("user123", "hashedPassword")).thenReturn(false);
+        when(passwordEncoder.matches("hashedPassword", "hashedPassword")).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> userService.authenticate(new LoginRequestDTO("test@example.com", "user123")));
+        assertThrows(IllegalArgumentException.class,
+                () -> userService.authenticate(new LoginRequestDTO("test@example.com", "hashedPassword")));
+        verify(userRepository, never()).save(any(User.class));
     }
 }

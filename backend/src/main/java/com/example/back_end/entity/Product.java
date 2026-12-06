@@ -40,9 +40,9 @@ public class Product {
     @NotBlank(message = "Brand is required")
     private String brand;
 
-    private Double rating = 4.5;
+    private Double rating = 5.0;
 
-    private Integer reviews = 15;
+    private Integer reviews = 0;
 
     @Column(length = 1000)
     private String image;

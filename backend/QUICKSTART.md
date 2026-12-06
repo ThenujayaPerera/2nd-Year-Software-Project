@@ -10,7 +10,7 @@ Your Spring Boot backend is now **fully developed** with:
 - ✅ **Database** - MySQL configuration with Hibernate ORM
 - ✅ **Error Handling** - Global exception handler with custom exceptions
 - ✅ **Validation** - Input validation with Jakarta Bean Validation
-- ✅ **Security** - Password encryption using BCrypt
+- ✅ **Security** - BCrypt password hashing, signed bearer tokens, and role-based API access
 - ✅ **Logging** - SLF4J logging configuration
 
 ### 📦 Components Created
@@ -242,7 +242,7 @@ backend/
 
 ## 🚀 Future Enhancements
 
-- [ ] JWT Authentication
+- [ ] Token revocation / refresh-token support
 - [ ] Role-Based Access Control (RBAC)
 - [ ] API Documentation (Swagger/OpenAPI)
 - [ ] Email Notifications

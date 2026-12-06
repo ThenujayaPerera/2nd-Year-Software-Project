@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Pencil, Trash2, Plus, Save, X, Image as ImageIcon } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
+import { fetchWithAdminAuth as fetch } from '../config/adminFetch';
 
 export default function CustomizeHomeTab() {
   const [heroSlides, setHeroSlides] = useState([]);

@@ -2,6 +2,7 @@ package com.example.back_end.controller;
 
 import com.example.back_end.dto.UserCreateDTO;
 import com.example.back_end.dto.UserDTO;
+import com.example.back_end.dto.AdminDTO;
 import com.example.back_end.entity.Order;
 import com.example.back_end.entity.PaymentTransaction;
 import com.example.back_end.entity.Product;
@@ -15,7 +16,9 @@ import com.example.back_end.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -23,7 +26,6 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 @Slf4j
 public class AdminController {
 
@@ -33,6 +35,7 @@ public class AdminController {
     private final ProductRepository productRepository;
     private final PaymentTransactionRepository paymentTransactionRepository;
     private final AdminRepository adminRepository;
+    private final PasswordEncoder passwordEncoder;
 
     // --- FR2.4: Orders Management ---
     @GetMapping("/orders")
@@ -77,19 +80,27 @@ public class AdminController {
 
     // --- Admins Table Management ---
     @GetMapping("/admins")
-    public ResponseEntity<List<Admin>> getAllAdmins() {
-        return ResponseEntity.ok(adminRepository.findAll());
+    public ResponseEntity<List<AdminDTO>> getAllAdmins() {
+        return ResponseEntity.ok(adminRepository.findAll().stream().map(AdminDTO::from).toList());
     }
 
     @PostMapping("/admins")
-    public ResponseEntity<?> createAdmin(@RequestBody Admin admin) {
-        if (adminRepository.findByEmail(admin.getEmail()).isPresent()) {
+    public ResponseEntity<?> createAdmin(@Valid @RequestBody Admin admin) {
+        if (adminRepository.findByEmailIgnoreCase(admin.getEmail()).isPresent()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Email already exists"));
         }
-        if (admin.getRole() == null || admin.getRole().isEmpty()) {
+        if (admin.getPassword() == null || admin.getPassword().length() < 12) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Admin passwords must be at least 12 characters."));
+        }
+        if (admin.getRole() == null || admin.getRole().isBlank()) {
             admin.setRole("ADMIN");
         }
-        return ResponseEntity.ok(adminRepository.save(admin));
+        if (!"ADMIN".equalsIgnoreCase(admin.getRole()) && !"SUPER_ADMIN".equalsIgnoreCase(admin.getRole())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Role must be ADMIN or SUPER_ADMIN"));
+        }
+        admin.setRole(admin.getRole().toUpperCase());
+        admin.setPassword(passwordEncoder.encode(admin.getPassword()));
+        return ResponseEntity.status(201).body(AdminDTO.from(adminRepository.save(admin)));
     }
 
     @DeleteMapping("/admins/{id}")
@@ -99,11 +110,11 @@ public class AdminController {
     }
 
     @PutMapping("/admins/{id}/toggle-role")
-    public ResponseEntity<Admin> toggleAdminRole(@PathVariable Long id) {
+    public ResponseEntity<AdminDTO> toggleAdminRole(@PathVariable Long id) {
         Admin admin = adminRepository.findById(id).orElseThrow();
         String newRole = "SUPER_ADMIN".equals(admin.getRole()) ? "ADMIN" : "SUPER_ADMIN";
         admin.setRole(newRole);
-        return ResponseEntity.ok(adminRepository.save(admin));
+        return ResponseEntity.ok(AdminDTO.from(adminRepository.save(admin)));
     }
 
     // --- FR2.6 & FR2.7: Sales, Revenue & Low Stock Reports ---

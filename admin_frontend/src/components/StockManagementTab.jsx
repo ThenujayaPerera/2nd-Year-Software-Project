@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Search, Filter, AlertTriangle, TrendingDown, TrendingUp, PackageOpen, Download, X } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
+import { fetchWithAdminAuth as fetch } from '../config/adminFetch';
 
 export default function StockManagementTab({ products, onUpdateStock }) {
   const [searchTerm, setSearchTerm] = useState('');

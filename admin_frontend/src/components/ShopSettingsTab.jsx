@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Store, Bot, Database, Sparkles, Save, RefreshCw, Plus, Trash2, Check, AlertCircle, Cpu, ShieldCheck } from 'lucide-react';
-import axios from 'axios';
+import adminApi from '../config/adminApi';
 import { API_BASE_URL } from '../config/api';
 
 const API_BASE = API_BASE_URL;
@@ -53,9 +53,9 @@ export default function ShopSettingsTab() {
     setLoading(true);
     try {
       const [shopRes, knowRes, healthRes] = await Promise.all([
-        axios.get(`${API_BASE}/shop/details`).catch(() => null),
-        axios.get(`${API_BASE}/admin/ai/knowledge`).catch(() => null),
-        axios.get(`${API_BASE}/admin/ai/check`).catch(() => null),
+        adminApi.get(`${API_BASE}/shop/details`).catch(() => null),
+        adminApi.get(`${API_BASE}/admin/ai/knowledge`).catch(() => null),
+        adminApi.get(`${API_BASE}/admin/ai/check`).catch(() => null),
       ]);
 
       if (shopRes?.data) setShop(shopRes.data);
@@ -71,7 +71,7 @@ export default function ShopSettingsTab() {
   const handleCheckHealth = async () => {
     setCheckingHealth(true);
     try {
-      const res = await axios.get(`${API_BASE}/admin/ai/check`);
+      const res = await adminApi.get(`${API_BASE}/admin/ai/check`);
       setApiHealth(res.data);
     } catch (err) {
       console.warn("Health check error:", err);
@@ -85,7 +85,7 @@ export default function ShopSettingsTab() {
     setSavingShop(true);
     setAlertMsg(null);
     try {
-      const res = await axios.put(`${API_BASE}/admin/shop/details`, shop);
+      const res = await adminApi.put(`${API_BASE}/admin/shop/details`, shop);
       if (res.data) setShop(res.data);
       setAlertMsg({ type: 'success', text: 'Store details updated successfully in database!' });
     } catch (err) {
@@ -99,7 +99,7 @@ export default function ShopSettingsTab() {
     setSyncingVectors(true);
     setAlertMsg(null);
     try {
-      const res = await axios.post(`${API_BASE}/admin/ai/sync-embeddings`);
+      const res = await adminApi.post(`${API_BASE}/admin/ai/sync-embeddings`);
       setAlertMsg({ 
         type: 'success', 
         text: `Vector sync complete: ${res.data?.syncedCount || 0} chunks embedded in Supabase pgvector.` 
@@ -116,7 +116,7 @@ export default function ShopSettingsTab() {
     e.preventDefault();
     if (!newChunk.title || !newChunk.content) return;
     try {
-      await axios.post(`${API_BASE}/admin/ai/knowledge`, newChunk);
+      await adminApi.post(`${API_BASE}/admin/ai/knowledge`, newChunk);
       setNewChunk({ category: 'STORE_OVERVIEW', title: '', content: '' });
       setShowAddChunk(false);
       fetchData();
@@ -129,7 +129,7 @@ export default function ShopSettingsTab() {
   const handleDeleteChunk = async (id) => {
     if (!window.confirm('Delete this knowledge chunk?')) return;
     try {
-      await axios.delete(`${API_BASE}/admin/ai/knowledge/${id}`);
+      await adminApi.delete(`${API_BASE}/admin/ai/knowledge/${id}`);
       fetchData();
     } catch (err) {
       setAlertMsg({ type: 'error', text: 'Failed to delete knowledge chunk.' });
@@ -141,7 +141,7 @@ export default function ShopSettingsTab() {
     setTestingAi(true);
     setTestResult(null);
     try {
-      const res = await axios.post(`${API_BASE}/ai/ask`, { question: testQuery });
+      const res = await adminApi.post(`${API_BASE}/ai/ask`, { question: testQuery });
       setTestResult(res.data);
     } catch (err) {
       setTestResult({

@@ -45,8 +45,6 @@ public class ProductService {
                 p.setOriginalPrice(origPrice);
                 p.setCategory(category);
                 p.setBrand(brand);
-                p.setRating(4.0 + (i % 10) * 0.1);
-                p.setReviews(12 + i * 5);
                 p.setImage(images[i % images.length]);
                 p.setDiscount(origPrice != null ? 20 : 0);
                 p.setIsNew(i % 3 == 0);
@@ -85,6 +83,8 @@ public class ProductService {
 
     @org.springframework.cache.annotation.CacheEvict(value = "products", allEntries = true)
     public Product createProduct(Product product) {
+        product.setRating(5.0);
+        product.setReviews(0);
         return productRepository.save(product);
     }
 
@@ -106,12 +106,6 @@ public class ProductService {
         }
         if (productDetails.getDiscount() != null) {
             existing.setDiscount(productDetails.getDiscount());
-        }
-        if (productDetails.getRating() != null) {
-            existing.setRating(productDetails.getRating());
-        }
-        if (productDetails.getReviews() != null) {
-            existing.setReviews(productDetails.getReviews());
         }
         if (productDetails.getIsNew() != null) {
             existing.setIsNew(productDetails.getIsNew());
