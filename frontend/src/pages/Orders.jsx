@@ -5,14 +5,15 @@ import Layout from '../components/Layout';
 import OrderTrackingStepper from '../components/OrderTrackingStepper';
 import { useAuthStore } from '../store';
 import { downloadDirectInvoicePdf } from '../utils/invoicePdf';
-import { API_BASE_URL, reviewAPI } from '../services/api';
+import { orderAPI, reviewAPI } from '../services/api';
 import { toWhatsAppHref, useShopDetails } from '../context/ShopDetailsContext';
 
 export default function Orders() {
   const { shopDetails } = useShopDetails();
-  const { user, isAuthenticated, setUser } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState('');
   const [userReviews, setUserReviews] = useState([]);
   const [reviewModal, setReviewModal] = useState(null);
   const [reviewRating, setReviewRating] = useState(5);
@@ -21,16 +22,6 @@ export default function Orders() {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState('');
   const [reviewSuccess, setReviewSuccess] = useState('');
-
-  const handleDemoUser = () => {
-    setUser({
-      id: 1,
-      name: 'Alice Doe',
-      email: 'alice@example.com',
-      phone: '+94 76 989 0079',
-      address: '185/1/2B New Road, Ambalangoda',
-    });
-  };
 
   const fetchUserReviews = useCallback(() => {
     if (!user?.email) return;
@@ -41,21 +32,29 @@ export default function Orders() {
       .catch((err) => console.warn('Could not fetch user reviews:', err));
   }, [user?.email]);
 
-  const fetchOrders = useCallback((silent = false) => {
+  const fetchOrders = useCallback(async (silent = false) => {
     if (!user?.email) {
+      setOrders([]);
+      setOrdersError('');
       setLoading(false);
       return;
     }
     if (!silent) setLoading(true);
-    fetch(`${API_BASE_URL}/orders/my-orders?email=${encodeURIComponent(user.email)}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) setOrders(data);
-      })
-      .catch((err) => console.warn('Could not fetch live orders:', err))
-      .finally(() => {
-        if (!silent) setLoading(false);
-      });
+    try {
+      const { data } = await orderAPI.getMyOrders();
+      if (!Array.isArray(data)) throw new Error('Unexpected order response.');
+      setOrders(data);
+      setOrdersError('');
+    } catch (err) {
+      console.warn('Could not fetch live orders:', err);
+      setOrdersError(
+        err.response?.status === 401
+          ? 'Your sign-in session has expired. Please sign in again to view your orders.'
+          : err.response?.data?.message || 'Unable to load your orders. Please try again.'
+      );
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, [user?.email]);
 
   const handleOpenReview = (order, item) => {
@@ -108,23 +107,7 @@ export default function Orders() {
 
     if (!user?.email) return;
 
-    // Connect to real-time SSE stream for instant order updates
-    let eventSource = null;
-    try {
-      const streamUrl = `${API_BASE_URL}/orders/stream?email=${encodeURIComponent(user.email)}`;
-      eventSource = new EventSource(streamUrl);
-      eventSource.addEventListener('ORDER_STATUS_UPDATE', () => {
-        fetchOrders(true);
-        fetchUserReviews();
-      });
-      eventSource.onerror = () => {
-        // Fallback gracefully handled by interval heartbeat
-      };
-    } catch (err) {
-      console.warn('SSE stream unavailable:', err);
-    }
-
-    // Interval heartbeat poll (every 6 seconds) + focus sync
+    // Poll with the authenticated API client because EventSource cannot send the bearer token.
     const interval = setInterval(() => {
       fetchOrders(true);
       fetchUserReviews();
@@ -136,7 +119,6 @@ export default function Orders() {
     window.addEventListener('focus', onFocus);
 
     return () => {
-      if (eventSource) eventSource.close();
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };
@@ -165,11 +147,11 @@ export default function Orders() {
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                   </span>
-                  Live Tracking Active
+                  Auto-refresh active
                 </span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white mt-0.5 sm:mt-1">My Orders & Tracking</h1>
-              <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm">Real-time status updates and order history</p>
+              <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm">Order status refreshes automatically every 6 seconds.</p>
             </div>
             <Link
               to="/products"
@@ -188,20 +170,12 @@ export default function Orders() {
                 <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Track Your Orders</h2>
                 <p className="text-slate-600 dark:text-slate-400 text-sm">Please log in to view your placed orders, tracking numbers, and warranty details.</p>
               </div>
-              <div className="flex flex-col sm:flex-row justify-center gap-3">
-                <Link
-                  to="/login"
-                  className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-all"
-                >
-                  Sign In to Account
-                </Link>
-                <button
-                  onClick={handleDemoUser}
-                  className="px-6 py-3 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all"
-                >
-                  Preview as Guest
-                </button>
-              </div>
+              <Link
+                to="/login"
+                className="inline-block px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-all"
+              >
+                Sign In to Account
+              </Link>
             </div>
           ) : loading ? (
             <div className="space-y-4">
@@ -211,6 +185,21 @@ export default function Orders() {
                   <div className="h-10 bg-slate-100 dark:bg-slate-800/60 rounded" />
                 </div>
               ))}
+            </div>
+          ) : ordersError && orders.length === 0 ? (
+            <div role="alert" className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-red-200 dark:border-red-900 shadow-sm space-y-4">
+              <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
+              <div>
+                <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2">Orders unavailable</h2>
+                <p className="text-slate-500 dark:text-slate-400 text-sm">{ordersError}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => fetchOrders(false)}
+                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl"
+              >
+                Try Again
+              </button>
             </div>
           ) : orders.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-slate-100 dark:border-slate-800 shadow-sm space-y-6">
@@ -230,6 +219,11 @@ export default function Orders() {
             </div>
           ) : (
             <div className="space-y-6">
+              {ordersError && (
+                <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                  {ordersError}
+                </div>
+              )}
               {orders.map((order) => (
                 <div key={order.id} className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-slate-100 dark:border-slate-800 shadow-sm space-y-4 sm:space-y-6 transition-all hover:shadow-md hover:border-blue-200 dark:hover:border-slate-700">
                   {/* Order Header */}

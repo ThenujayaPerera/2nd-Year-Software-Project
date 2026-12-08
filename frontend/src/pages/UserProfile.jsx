@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
   Package, Clock, CheckCircle, AlertCircle, Calendar, Shield, 
@@ -10,7 +10,7 @@ import { useAuthStore, useCartStore } from '../store';
 import Layout from '../components/Layout';
 import OrderTrackingStepper from '../components/OrderTrackingStepper';
 import { downloadDirectInvoicePdf } from '../utils/invoicePdf';
-import { API_BASE_URL, userAPI } from '../services/api';
+import { API_BASE_URL, orderAPI, userAPI } from '../services/api';
 import { toTelHref, toWhatsAppHref, useShopDetails } from '../context/ShopDetailsContext';
 
 const formatDeliveryAddress = (user) => [
@@ -78,6 +78,7 @@ export default function UserProfile() {
   const [activeTab, setActiveTab] = useState('orders');
   const [liveOrders, setLiveOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const [orderLoadError, setOrderLoadError] = useState('');
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
   const [invoiceError, setInvoiceError] = useState('');
@@ -112,101 +113,36 @@ export default function UserProfile() {
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [passwordError, setPasswordError] = useState('');
 
-  // Default mock orders fallback if user has no orders yet in DB
-  const defaultUserOrders = [
-    {
-      id: 894210,
-      orderNumber: 'NV-894210',
-      createdAt: '2026-08-10T14:30:00',
-      status: 'DELIVERED',
-      paymentMethod: 'CARD',
-      paymentStatus: 'SUCCESS',
-      totalAmount: 23000,
-      shippingAddress: user?.address || '185/1/2B New Road, Ambalangoda, Sri Lanka',
-      trackingNumber: 'DOM-LK-8839102',
-      courier: 'Domex Express Sri Lanka',
-      items: [
-        {
-          id: 1,
-          productId: 1,
-          productName: 'UGREEN Nexode 100W 4-Port GaN Fast Charger',
-          productImage: 'https://api.nvshop.lk/api/public/file/69c61b2e3cafeb520d7bbb34/download (14).jfif',
-          price: 16500,
-          quantity: 1,
-          subtotal: 16500,
-          warranty: '18 Months Warranty',
-        },
-        {
-          id: 2,
-          productId: 2,
-          productName: 'Apple Original 20W USB-C Power Adapter',
-          productImage: 'https://api.nvshop.lk/api/public/file/69a966d647ef868f0adc57fe/4abd5f98ce6569be4b94056c4e52a064.jpg_960x960q80.jpg_.webp',
-          price: 6500,
-          quantity: 1,
-          subtotal: 6500,
-          warranty: '1 Year Warranty',
-        },
-      ],
-    },
-    {
-      id: 941825,
-      orderNumber: 'NV-941825',
-      createdAt: '2026-08-12T09:15:00',
-      status: 'SHIPPED',
-      paymentMethod: 'COD',
-      paymentStatus: 'PENDING',
-      totalAmount: 26500,
-      shippingAddress: user?.address || '185/1/2B New Road, Ambalangoda, Sri Lanka',
-      trackingNumber: 'PRN-LK-9941028',
-      courier: 'Pronto Delivery Express',
-      items: [
-        {
-          id: 3,
-          productId: 3,
-          productName: 'Anker Soundcore Liberty 5 ANC Earbuds',
-          productImage: 'https://api.nvshop.lk/api/public/file/69a54a7b47ef868f0adc4ada/download (1).jfif',
-          price: 26500,
-          quantity: 1,
-          subtotal: 26500,
-          warranty: '18 Months Official Warranty',
-        },
-      ],
-    },
-  ];
+  const fetchLiveOrders = useCallback(async (silent = false) => {
+    if (!user?.email) {
+      setLiveOrders([]);
+      setOrderLoadError('');
+      setLoadingOrders(false);
+      return;
+    }
+    if (!silent) setLoadingOrders(true);
+    try {
+      const { data } = await orderAPI.getMyOrders();
+      if (!Array.isArray(data)) throw new Error('Unexpected order response.');
+      setLiveOrders(data);
+      setOrderLoadError('');
+    } catch (error) {
+      console.warn('Could not fetch live orders:', error);
+      setOrderLoadError(
+        error.response?.status === 401
+          ? 'Your sign-in session has expired. Please sign in again to view your orders.'
+          : error.response?.data?.message || 'Unable to load your orders. Please try again.'
+      );
+    } finally {
+      if (!silent) setLoadingOrders(false);
+    }
+  }, [user?.email]);
 
-  // Fetch live orders from backend with real-time update sync
   useEffect(() => {
-    const fetchLiveOrders = (silent = false) => {
-      if (!user?.email) {
-        setLiveOrders(defaultUserOrders);
-        setLoadingOrders(false);
-        return;
-      }
-      if (!silent) setLoadingOrders(true);
-      fetch(`${API_BASE_URL}/orders/my-orders?email=${encodeURIComponent(user.email)}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (Array.isArray(data) && data.length > 0) {
-            setLiveOrders(data);
-          } else {
-            setLiveOrders(defaultUserOrders);
-          }
-        })
-        .catch((err) => {
-          console.warn('Could not fetch live orders, using default history:', err);
-          setLiveOrders(defaultUserOrders);
-        })
-        .finally(() => {
-          if (!silent) setLoadingOrders(false);
-        });
-    };
-
     fetchLiveOrders(false);
-
-    // Heartbeat poll for background updates
     const timer = setInterval(() => fetchLiveOrders(true), 8000);
     return () => clearInterval(timer);
-  }, [user?.email, user?.address]);
+  }, [fetchLiveOrders]);
 
   useEffect(() => {
     if (user) {
@@ -223,19 +159,6 @@ export default function UserProfile() {
       });
     }
   }, [user, liveOrders]);
-
-  const handleDemoUser = () => {
-    const demoUser = {
-      id: 1,
-      name: 'Kulashi Himasha',
-      email: 'khimasha16@gmail.com',
-      phone: '+94 76 227 7566',
-      address: '185/1/2B New Road, Ambalangoda, Sri Lanka',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop',
-      role: 'customer',
-    };
-    setUser(demoUser);
-  };
 
   const handleLogout = () => {
     logout();
@@ -363,13 +286,6 @@ export default function UserProfile() {
               >
                 Sign In to Your Account <ArrowRight className="w-4 h-4" />
               </Link>
-              <button
-                type="button"
-                onClick={handleDemoUser}
-                className="w-full py-3 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition-all"
-              >
-                Instant Preview with Demo Customer
-              </button>
             </div>
           </div>
         </div>
@@ -542,9 +458,27 @@ export default function UserProfile() {
           {/* TAB 1: ORDERS & INVOICES */}
           {activeTab === 'orders' && (
             <div className="space-y-6">
+              {orderLoadError && liveOrders.length > 0 && (
+                <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                  {orderLoadError}
+                </div>
+              )}
               {loadingOrders ? (
                 <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center text-slate-400 dark:text-slate-500 text-xs animate-pulse">
                   Loading your orders...
+                </div>
+              ) : orderLoadError && liveOrders.length === 0 ? (
+                <div role="alert" className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-red-200 dark:border-red-900 shadow-sm">
+                  <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
+                  <h3 className="font-bold text-slate-800 dark:text-white text-base mb-1">Orders unavailable</h3>
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mb-6">{orderLoadError}</p>
+                  <button
+                    type="button"
+                    onClick={() => fetchLiveOrders(false)}
+                    className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl"
+                  >
+                    Try Again
+                  </button>
                 </div>
               ) : liveOrders.length === 0 ? (
                 <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 text-center border border-slate-200/80 dark:border-slate-800 shadow-sm">

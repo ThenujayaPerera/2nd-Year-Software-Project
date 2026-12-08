@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, CreditCard, Banknote, Smartphone, AlertCircle, ShieldCheck, Truck, Lock, Tag, X } from 'lucide-react';
 import Layout from '../components/Layout';
 import { useCartStore, useAuthStore } from '../store';
-import { API_BASE_URL } from '../services/api';
+import { orderAPI } from '../services/api';
 import { validateCoupon, calculateDiscount, AVAILABLE_COUPONS } from '../utils/coupons';
 
 export default function Checkout() {
@@ -19,6 +19,7 @@ export default function Checkout() {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [placedOrderDetails, setPlacedOrderDetails] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [orderError, setOrderError] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [couponFeedback, setCouponFeedback] = useState(null);
 
@@ -138,6 +139,7 @@ export default function Checkout() {
 
   const handlePlaceOrder = async () => {
     setIsProcessing(true);
+    setOrderError('');
     const orderPayload = {
       userEmail: user?.email || shippingData.email,
       customerName: `${shippingData.firstName} ${shippingData.lastName}`.trim(),
@@ -166,46 +168,21 @@ export default function Checkout() {
     };
 
     try {
-      const res = await fetch(`${API_BASE_URL}/orders`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(orderPayload),
-      });
-
-      if (res.ok) {
-        const savedOrder = await res.json();
-        setPlacedOrderDetails({
-          ...savedOrder,
-          discount: savedOrder.discount != null ? savedOrder.discount : discount,
-          couponCode: savedOrder.couponCode || (appliedCoupon ? appliedCoupon.code : null),
-        });
-        setOrderPlaced(true);
-        clearCart();
-      } else {
-        // Fallback for offline/mock
-        setPlacedOrderDetails({
-          orderNumber: `NV-${Math.floor(100000 + Math.random() * 900000)}`,
-          totalAmount: total,
-          discount: discount,
-          couponCode: appliedCoupon ? appliedCoupon.code : null,
-          userEmail: user?.email || shippingData.email,
-          paymentMethod: paymentData.method.toUpperCase(),
-        });
-        setOrderPlaced(true);
-        clearCart();
-      }
-    } catch (err) {
-      console.warn('Backend order placement offline fallback:', err);
+      const { data: savedOrder } = await orderAPI.create(orderPayload);
       setPlacedOrderDetails({
-        orderNumber: `NV-${Math.floor(100000 + Math.random() * 900000)}`,
-        totalAmount: total,
-        discount: discount,
-        couponCode: appliedCoupon ? appliedCoupon.code : null,
-        userEmail: user?.email || shippingData.email,
-        paymentMethod: paymentData.method.toUpperCase(),
+        ...savedOrder,
+        discount: savedOrder.discount != null ? savedOrder.discount : discount,
+        couponCode: savedOrder.couponCode || (appliedCoupon ? appliedCoupon.code : null),
       });
       setOrderPlaced(true);
       clearCart();
+    } catch (err) {
+      console.error('Order placement failed:', err);
+      setOrderError(
+        err.response?.status === 401
+          ? 'Your sign-in session has expired. Please sign in again; your cart has been kept.'
+          : err.response?.data?.message || err.response?.data?.error || 'We could not save your order. Please try again; your cart has been kept.'
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -221,7 +198,7 @@ export default function Checkout() {
             </div>
             <h1 className="text-3xl font-black text-slate-900 dark:text-white mb-2">Order Confirmed!</h1>
             <p className="text-slate-600 dark:text-slate-400 mb-1">Thank you for shopping at NVSHOP.LK</p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mb-6">Order receipt & status updates have been sent to {placedOrderDetails?.userEmail}</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 mb-6">Your order is saved to your account. Track its status from your order history.</p>
             
             <div className="bg-slate-50 dark:bg-slate-800/80 rounded-2xl p-5 mb-6 text-left border border-slate-100 dark:border-slate-700/60 space-y-2">
               <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-700">
@@ -522,17 +499,20 @@ export default function Checkout() {
                     </div>
                   )}
 
-                  {/* PayHere Sandbox Info Box */}
-                  {paymentData.method === 'payhere' && (
-                    <div className="p-5 bg-blue-50/60 dark:bg-blue-950/40 rounded-2xl border border-blue-100 dark:border-blue-900/60 text-blue-900 dark:text-blue-200 mb-6 text-sm flex items-start gap-3">
-                      <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-bold">PayHere Payment Gateway Connected</p>
-                        <p className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">You will complete the payment via PayHere’s secure checkout gateway supporting all Sri Lankan banks & credit cards.</p>
-                      </div>
+                  <div className="p-5 bg-blue-50/60 dark:bg-blue-950/40 rounded-2xl border border-blue-100 dark:border-blue-900/60 text-blue-900 dark:text-blue-200 mb-6 text-sm flex items-start gap-3">
+                    <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold">Demo checkout</p>
+                      <p className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">Payment is simulated; no real charge is made. Your order and payment status will be saved to your account.</p>
+                    </div>
+                  </div>
+
+                  {orderError && (
+                    <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{orderError}</span>
                     </div>
                   )}
-
                   <div className="flex flex-col-reverse sm:flex-row gap-3">
                     <button
                       type="button"
@@ -547,7 +527,11 @@ export default function Checkout() {
                       disabled={isProcessing}
                       className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold py-3.5 rounded-xl transition-all text-sm shadow-md shadow-blue-500/20 text-center"
                     >
-                      {isProcessing ? 'Processing Payment...' : `Authorize & Pay LKR ${total.toLocaleString()}`}
+                      {isProcessing
+                        ? 'Saving Order...'
+                        : paymentData.method === 'cod'
+                          ? `Place Order — LKR ${total.toLocaleString()}`
+                          : `Simulate Payment & Place Order — LKR ${total.toLocaleString()}`}
                     </button>
                   </div>
                 </div>
