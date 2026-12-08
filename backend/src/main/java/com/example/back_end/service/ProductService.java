@@ -98,6 +98,12 @@ public class ProductService {
         existing.setBrand(productDetails.getBrand());
         existing.setStock(productDetails.getStock());
         existing.setDescription(productDetails.getDescription());
+        existing.setDescriptionImages(productDetails.getDescriptionImages() != null
+                ? new ArrayList<>(productDetails.getDescriptionImages())
+                : new ArrayList<>());
+        existing.setGalleryImages(productDetails.getGalleryImages() != null
+                ? new ArrayList<>(productDetails.getGalleryImages())
+                : new ArrayList<>());
         if (productDetails.getWarranty() != null) {
             existing.setWarranty(productDetails.getWarranty());
         }
