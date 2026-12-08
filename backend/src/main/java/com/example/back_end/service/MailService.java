@@ -13,6 +13,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
@@ -21,9 +22,22 @@ import java.util.Map;
 @Service
 @Slf4j
 public class MailService {
+    private static final String EMAILJS_API_URL = "https://api.emailjs.com/api/v1.0/email/send";
 
     @Autowired
     private JavaMailSender mailSender;
+
+    @Value("${emailjs.service.id:}")
+    private String emailJsServiceId;
+
+    @Value("${emailjs.template.id:}")
+    private String emailJsTemplateId;
+
+    @Value("${emailjs.public.key:}")
+    private String emailJsPublicKey;
+
+    @Value("${emailjs.private.key:}")
+    private String emailJsPrivateKey;
 
     @Value("${resend.api.key:}")
     private String resendApiKey;
@@ -42,6 +56,9 @@ public class MailService {
         String subject = "NVSHOP.LK - Email Verification Code: " + otp;
 
         try {
+            if (hasEmailJsConfiguration() && sendWithEmailJs(toEmail, subject, buildTextBody(otp))) {
+                return;
+            }
             if (StringUtils.hasText(resendApiKey)) {
                 if (sendWithResend(toEmail, subject, html)) {
                     return;
@@ -61,6 +78,10 @@ public class MailService {
         String subject = "NVSHOP.LK - Password Reset Code: " + otp;
 
         try {
+            if (hasEmailJsConfiguration()
+                    && sendWithEmailJs(toEmail, subject, buildForgotPasswordTextBody(otp))) {
+                return;
+            }
             if (StringUtils.hasText(resendApiKey)) {
                 if (sendWithResend(toEmail, subject, html)) {
                     return;
@@ -120,12 +141,6 @@ public class MailService {
                     itemsHtml.toString(), order.getTotalAmount()
             );
 
-            if (StringUtils.hasText(resendApiKey)) {
-                if (sendWithResend(order.getUserEmail(), subject, html)) {
-                    return;
-                }
-            }
-
             String textBody = String.format(
                     "Thank you for shopping with NVSHOP.LK!\n\n" +
                     "Order Number: %s\n" +
@@ -140,6 +155,15 @@ public class MailService {
                     order.getShippingAddress(), order.getPaymentMethod(),
                     itemsText.toString(), order.getTotalAmount()
             );
+
+            if (hasEmailJsConfiguration() && sendWithEmailJs(order.getUserEmail(), subject, textBody)) {
+                return;
+            }
+            if (StringUtils.hasText(resendApiKey)) {
+                if (sendWithResend(order.getUserEmail(), subject, html)) {
+                    return;
+                }
+            }
 
             sendWithSmtp(order.getUserEmail(), subject, html, textBody);
         } catch (Exception ex) {
@@ -177,12 +201,6 @@ public class MailService {
                     order.getTotalAmount()
             );
 
-            if (StringUtils.hasText(resendApiKey)) {
-                if (sendWithResend(order.getUserEmail(), subject, html)) {
-                    return;
-                }
-            }
-
             String textBody = String.format(
                     "Hello %s,\n\nYour NVSHOP.LK order #%s status has been updated to: %s.\n\n" +
                     "Delivery Address: %s\nTotal Amount: LKR %,.2f\n\nThank you for shopping with NVSHOP.LK!\nHotline: +94 76 989 0079",
@@ -190,10 +208,64 @@ public class MailService {
                     order.getShippingAddress(), order.getTotalAmount()
             );
 
+            if (hasEmailJsConfiguration() && sendWithEmailJs(order.getUserEmail(), subject, textBody)) {
+                return;
+            }
+            if (StringUtils.hasText(resendApiKey)) {
+                if (sendWithResend(order.getUserEmail(), subject, html)) {
+                    return;
+                }
+            }
+
             sendWithSmtp(order.getUserEmail(), subject, html, textBody);
         } catch (Exception ex) {
             log.warn("Failed to send order status update email to {}: {}", order.getUserEmail(), ex.getMessage());
         }
+    }
+
+    private boolean hasEmailJsConfiguration() {
+        boolean anyConfigured = StringUtils.hasText(emailJsServiceId)
+                || StringUtils.hasText(emailJsTemplateId)
+                || StringUtils.hasText(emailJsPublicKey)
+                || StringUtils.hasText(emailJsPrivateKey);
+        boolean fullyConfigured = StringUtils.hasText(emailJsServiceId)
+                && StringUtils.hasText(emailJsTemplateId)
+                && StringUtils.hasText(emailJsPublicKey)
+                && StringUtils.hasText(emailJsPrivateKey);
+        if (anyConfigured && !fullyConfigured) {
+            log.warn("EmailJS configuration is incomplete; using the configured fallback email provider.");
+        }
+        return fullyConfigured;
+    }
+
+    private boolean sendWithEmailJs(String toEmail, String subject, String message) {
+        Map<String, Object> templateParams = Map.of(
+                "to_email", toEmail,
+                "subject", subject,
+                "message", message
+        );
+        Map<String, Object> payload = Map.of(
+                "service_id", emailJsServiceId,
+                "template_id", emailJsTemplateId,
+                "user_id", emailJsPublicKey,
+                "accessToken", emailJsPrivateKey,
+                "template_params", templateParams
+        );
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
+        try {
+            var response = restTemplate.postForEntity(EMAILJS_API_URL, request, String.class);
+            if (response.getStatusCode().is2xxSuccessful()) {
+                log.info("Email sent via EmailJS.");
+                return true;
+            }
+            log.warn("EmailJS rejected an email with status {}", response.getStatusCode());
+        } catch (RestClientException | IllegalArgumentException ex) {
+            log.warn("EmailJS email request failed: {}", ex.getClass().getSimpleName());
+        }
+        return false;
     }
 
     private boolean sendWithResend(String toEmail, String subject, String html) {
