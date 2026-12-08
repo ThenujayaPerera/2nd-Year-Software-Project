@@ -6,11 +6,13 @@ import com.example.back_end.entity.OrderItem;
 import com.example.back_end.entity.PaymentTransaction;
 import com.example.back_end.entity.Product;
 import com.example.back_end.entity.OrderStatusHistory;
+import com.example.back_end.exception.ResourceNotFoundException;
 import com.example.back_end.repository.OrderItemRepository;
 import com.example.back_end.repository.OrderRepository;
 import com.example.back_end.repository.OrderStatusHistoryRepository;
 import com.example.back_end.repository.PaymentTransactionRepository;
 import com.example.back_end.repository.ProductRepository;
+import org.springframework.cache.annotation.CacheEvict;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,7 @@ public class OrderService {
     private final OrderStreamService orderStreamService;
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public Order placeOrder(OrderRequestDTO request) {
         log.info("Processing order placement for user: {}", request.getUserEmail());
 
@@ -69,15 +72,16 @@ public class OrderService {
                 item.setSubtotal(dto.getSubtotal());
                 items.add(item);
 
-                // FR2.5: Automatically update inventory / deduct stock quantities
-                if (dto.getProductId() != null) {
-                    productRepository.findById(dto.getProductId()).ifPresent(prod -> {
-                        int remainingStock = Math.max(0, (prod.getStock() != null ? prod.getStock() : 0) - dto.getQuantity());
-                        prod.setStock(remainingStock);
-                        productRepository.save(prod);
-                        log.info("Deducted stock for product {}. Remaining stock: {}", prod.getName(), remainingStock);
-                    });
+                if (dto.getProductId() == null || dto.getQuantity() == null || dto.getQuantity() <= 0) {
+                    throw new IllegalArgumentException("Order items require a product and a positive quantity.");
                 }
+                Product product = productRepository.findByIdForUpdate(dto.getProductId())
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Product not found with ID: " + dto.getProductId()));
+                adjustProductStock(product, dto.getQuantity(), true);
+                productRepository.save(product);
+                log.info("Reserved {} units of product {}. Available stock: {}",
+                        dto.getQuantity(), product.getName(), product.getStock());
             }
         }
         order.setItems(items);
@@ -135,15 +139,28 @@ public class OrderService {
     }
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public Order updateOrderStatus(Long id, String status) {
         return updateOrderStatus(id, status, null, "ADMIN");
     }
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public Order updateOrderStatus(Long id, String status, String notes, String updatedBy) {
-        Order order = orderRepository.findById(id)
+        Order order = orderRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new RuntimeException("Order not found with id: " + id));
         String upperStatus = status != null ? status.toUpperCase() : "PENDING";
+        String previousStatus = order.getStatus() == null ? "PENDING" : order.getStatus().toUpperCase();
+        boolean wasReserved = isReservationActive(previousStatus);
+        boolean willBeReserved = isReservationActive(upperStatus);
+
+        if (wasReserved && "CANCELLED".equals(upperStatus)) {
+            adjustOrderStock(order, false);
+        } else if ((!wasReserved && willBeReserved)
+                || ("CANCELLED".equals(previousStatus) && "DELIVERED".equals(upperStatus))) {
+            adjustOrderStock(order, true);
+        }
+
         order.setStatus(upperStatus);
 
         String defaultNotes = switch (upperStatus) {
@@ -182,5 +199,36 @@ public class OrderService {
         }
 
         return updated;
+    }
+
+    private boolean isReservationActive(String status) {
+        return !"CANCELLED".equals(status) && !"DELIVERED".equals(status);
+    }
+
+    private void adjustOrderStock(Order order, boolean reserve) {
+        for (OrderItem item : order.getItems()) {
+            if (item.getProductId() == null || item.getQuantity() == null || item.getQuantity() <= 0) {
+                throw new IllegalArgumentException("Order contains an invalid product quantity.");
+            }
+            Product product = productRepository.findByIdForUpdate(item.getProductId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Product not found with ID: " + item.getProductId()));
+            adjustProductStock(product, item.getQuantity(), reserve);
+            productRepository.save(product);
+        }
+    }
+
+    private void adjustProductStock(Product product, int quantity, boolean reserve) {
+        int availableStock = product.getStock() == null ? 0 : product.getStock();
+        if (reserve) {
+            if (availableStock < quantity) {
+                throw new IllegalArgumentException(
+                        "Not enough available stock for " + product.getName() + ". Available: "
+                                + availableStock + ", requested: " + quantity + ".");
+            }
+            product.setStock(availableStock - quantity);
+        } else {
+            product.setStock(Math.addExact(availableStock, quantity));
+        }
     }
 }

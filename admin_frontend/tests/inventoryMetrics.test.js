@@ -69,7 +69,9 @@ test('calculates demand, reorder point, lead time and cost from real order recor
   assert.equal(metrics.reorderPoint, 6);
   assert.equal(metrics.runoutDays, 70);
   assert.equal(metrics.averageUnitCost, 62);
-  assert.equal(metrics.inventoryValue, 1240);
+  assert.equal(metrics.reservedStock, 5);
+  assert.equal(metrics.onHandStock, 25);
+  assert.equal(metrics.inventoryValue, 1550);
   assert.equal(metrics.grossMarginPercent, 38);
   assert.equal(metrics.healthStatus, 'Healthy');
 });
@@ -90,4 +92,48 @@ test('uses a disclosed lead-time default and reports unknown cost when there is 
   assert.equal(metrics.inventoryValue, null);
   assert.equal(metrics.grossMarginPercent, null);
   assert.equal(metrics.healthStatus, 'No Recent Demand');
+});
+
+test('keeps open orders reserved until delivery and includes reserved units in on-hand value', () => {
+  const orders = [
+    {
+      createdAt: '2026-09-01T12:00:00Z',
+      status: 'PROCESSING',
+      items: [{ productId: 7, quantity: 3 }]
+    },
+    {
+      createdAt: '2026-12-07T12:00:00Z',
+      status: 'SHIPPED',
+      items: [{ productId: 7, quantity: 2 }]
+    },
+    {
+      createdAt: '2026-12-07T12:00:00Z',
+      status: 'DELIVERED',
+      items: [{ productId: 7, quantity: 4 }]
+    },
+    {
+      createdAt: '2026-12-07T12:00:00Z',
+      status: 'CANCELLED',
+      items: [{ productId: 7, quantity: 5 }]
+    }
+  ];
+  const purchaseOrders = [{
+    productId: 7,
+    status: 'RECEIVED',
+    quantity: 2,
+    unitCost: 50
+  }];
+
+  const metrics = calculateInventoryMetrics(
+    { id: 7, stock: 10, price: 100 },
+    orders,
+    purchaseOrders,
+    now
+  );
+
+  assert.equal(metrics.availableStock, 10);
+  assert.equal(metrics.reservedStock, 5);
+  assert.equal(metrics.onHandStock, 15);
+  assert.equal(metrics.inventoryValue, 750);
+  assert.equal(metrics.unitsOrderedLast28Days, 6);
 });

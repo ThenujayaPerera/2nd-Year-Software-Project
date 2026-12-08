@@ -990,7 +990,7 @@ export default function Admin({ admin, onLogout }) {
                       <th className="pb-3">Category</th>
                       <th className="pb-3">Brand</th>
                       <th className="pb-3">Price</th>
-                      <th className="pb-3">Stock Units</th>
+                      <th className="pb-3">Available Units</th>
                       <th className="pb-3 text-right hidden md:table-cell">Actions</th>
                     </tr>
                   </thead>
@@ -1008,7 +1008,7 @@ export default function Admin({ admin, onLogout }) {
                           <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
                             prod.stock <= 5 ? 'bg-red-100 text-red-800 animate-pulse' : 'bg-slate-100 text-slate-800'
                           }`}>
-                            {prod.stock} left {prod.stock <= 5 ? '⚠️ Low' : ''}
+                            {prod.stock} available {prod.stock <= 5 ? '⚠️ Low' : ''}
                           </span>
                         </td>
                         <td className="py-3 text-right space-x-1 hidden md:table-cell">
@@ -1623,7 +1623,7 @@ export default function Admin({ admin, onLogout }) {
                       />
                     </div>
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1">Stock</label>
+                      <label className="block font-bold text-slate-700 mb-1">Available Stock</label>
                       <input 
                         type="number" required 
                         value={newProduct.stock} 
@@ -1904,7 +1904,7 @@ export default function Admin({ admin, onLogout }) {
                       />
                     </div>
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1">Stock</label>
+                      <label className="block font-bold text-slate-700 mb-1">Available Stock</label>
                       <input 
                         type="number" required 
                         value={editingProduct.stock} 

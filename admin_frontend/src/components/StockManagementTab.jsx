@@ -90,6 +90,10 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
       metrics: calculateInventoryMetrics(product, orders, purchaseOrders)
     }));
   }, [products, orders, purchaseOrders]);
+  const stockModalMetrics = stockModalProduct
+    ? enhancedProducts.find((product) => String(product.id) === String(stockModalProduct.id))?.metrics
+      || stockModalProduct.metrics
+    : null;
 
   const filteredProducts = enhancedProducts.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -105,7 +109,7 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
 
   const handleManualRestock = (product) => {
     setStockModalProduct(product);
-    setNewStockValue(product.stock?.toString() || '0');
+    setNewStockValue(product.metrics.onHandStock.toString());
   };
 
   const openPurchaseOrderModal = (product) => {
@@ -177,18 +181,24 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
     e.preventDefault();
     if (!stockModalProduct) return;
     
-    const newStock = parseInt(newStockValue, 10);
-    if (isNaN(newStock) || newStock < 0) {
-      alert('Please enter a valid stock number.');
+    const physicalStock = parseInt(newStockValue, 10);
+    const reservedStock = stockModalMetrics?.reservedStock ?? 0;
+    if (isNaN(physicalStock) || physicalStock < 0) {
+      alert('Please enter a valid physical stock number.');
       return;
     }
+    if (physicalStock < reservedStock) {
+      alert(`Physical stock must be at least the ${reservedStock} units currently reserved for orders.`);
+      return;
+    }
+    const availableStock = physicalStock - reservedStock;
     
     setIsUpdating(true);
     try {
       const res = await fetch(`${API_BASE_URL}/products/${stockModalProduct.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...stockModalProduct, stock: newStock })
+        body: JSON.stringify({ ...stockModalProduct, stock: availableStock })
       });
       if (res.ok) {
         onUpdateStock();
@@ -215,7 +225,7 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h3 className="font-bold text-slate-900 text-base">Advanced Inventory & Replenishment</h3>
-          <p className="text-xs text-slate-500 mt-1">Demand is calculated from order history; cost and lead time use received purchase orders.</p>
+          <p className="text-xs text-slate-500 mt-1">Available and reserved quantities follow order history; cost and lead time use received purchase orders.</p>
         </div>
         <div className="flex gap-2">
           <button className="px-4 py-2 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold text-xs flex items-center gap-2 transition-all">
@@ -227,7 +237,7 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Inventory Value (known cost)</p>
+          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Inventory Value (known costs)</p>
           <div className="text-xl font-black text-slate-900">
             {productsWithCostData > 0
               ? `LKR ${totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}`
@@ -258,8 +268,9 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
           <li>Lead time is the average days between received purchase-order creation and receipt; it defaults to 14 days until receipts exist.</li>
           <li>Safety stock is half of one week&apos;s run-rate. Reorder point = daily run-rate × lead time + safety stock.</li>
           <li>Overstocked means projected stock coverage is more than 90 days.</li>
-          <li>Checkout already deducts ordered units from stock, so no extra reservation is subtracted here.</li>
-          <li>Inventory value and gross margin use weighted unit costs from received purchase orders. Without cost history they show N/A.</li>
+          <li>Stock available excludes reserved units. Orders remain reserved until delivered or cancelled; cancelled orders release their stock.</li>
+          <li>On-hand inventory value = (available + reserved units) × weighted purchase cost from received purchase orders. Products without cost history show N/A.</li>
+          <li>Runout projection uses available stock because reserved units cannot fulfill new orders.</li>
           <li>Returns are not tracked in the order data, so no return-rate estimate is shown.</li>
         </ul>
       </details>
@@ -297,6 +308,8 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
             <tr className="border-b border-slate-100 text-slate-500">
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Product / SKU</th>
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Stock Available</th>
+              <th className="px-4 py-3 font-bold uppercase tracking-wider">Reserved</th>
+              <th className="px-4 py-3 font-bold uppercase tracking-wider">Physical On-hand</th>
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Weekly Run-Rate</th>
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Runout Projection</th>
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Reorder Status</th>
@@ -316,6 +329,14 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
                     <span className="font-black text-slate-900 text-sm">{p.metrics.availableStock}</span>
                     <span className="text-slate-500">units</span>
                   </div>
+                </td>
+                <td className="px-4 py-3">
+                  <span className="font-bold text-amber-700">{p.metrics.reservedStock}</span>
+                  <span className="text-slate-500"> units</span>
+                </td>
+                <td className="px-4 py-3">
+                  <span className="font-black text-slate-900">{p.metrics.onHandStock}</span>
+                  <span className="text-slate-500"> units</span>
                 </td>
                 <td className="px-4 py-3">
                   <div className="font-bold text-slate-700">{p.metrics.weeklyRunRate.toFixed(1)} units/wk</div>
@@ -385,7 +406,7 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
             ))}
             {filteredProducts.length === 0 && (
               <tr>
-                <td colSpan="7" className="px-4 py-12 text-center text-slate-500 font-medium">
+                <td colSpan="9" className="px-4 py-12 text-center text-slate-500 font-medium">
                   No products matched your criteria.
                 </td>
               </tr>
@@ -479,7 +500,8 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
               </div>
               
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">New Stock Count</label>
+                <p className="text-xs text-slate-500 mb-1.5">{stockModalMetrics?.reservedStock || 0} units are reserved for open orders.</p>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">New Physical Stock Count</label>
                 <input 
                   type="number" 
                   min="0"

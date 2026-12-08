@@ -13,25 +13,24 @@ export function calculateInventoryMetrics(product, orders = [], purchaseOrders =
   const productId = String(product.id);
   const startDate = new Date(now.getTime() - INVENTORY_LOOKBACK_DAYS * DAY_IN_MS);
   let unitsOrderedLast28Days = 0;
+  let reservedStock = 0;
 
   for (const order of orders) {
     const createdAt = parseDate(order.createdAt);
     const status = String(order.status || '').toUpperCase();
     const paymentStatus = String(order.paymentStatus || '').toUpperCase();
-    if (
-      !createdAt ||
-      createdAt < startDate ||
-      createdAt > now ||
-      status === 'CANCELLED' ||
-      paymentStatus === 'FAILED'
-    ) {
-      continue;
-    }
+    const countsForDemand = createdAt &&
+      createdAt >= startDate &&
+      createdAt <= now &&
+      status !== 'CANCELLED' &&
+      paymentStatus !== 'FAILED';
+    const reservesStock = status !== 'CANCELLED' && status !== 'DELIVERED';
 
     for (const item of order.items || []) {
       const quantity = Number(item.quantity);
       if (String(item.productId) === productId && Number.isFinite(quantity) && quantity > 0) {
-        unitsOrderedLast28Days += quantity;
+        if (countsForDemand) unitsOrderedLast28Days += quantity;
+        if (reservesStock) reservedStock += quantity;
       }
     }
   }
@@ -69,10 +68,11 @@ export function calculateInventoryMetrics(product, orders = [], purchaseOrders =
     : DEFAULT_LEAD_TIME_DAYS;
   const reorderPoint = Math.ceil((weeklyRunRate / 7) * leadTimeDays) + safetyStock;
   const availableStock = Math.max(0, Number(product.stock) || 0);
+  const onHandStock = availableStock + reservedStock;
   const dailyRunRate = weeklyRunRate / 7;
   const runoutDays = dailyRunRate > 0 ? Math.floor(availableStock / dailyRunRate) : null;
   const averageUnitCost = receivedQuantity > 0 ? weightedPurchaseCost / receivedQuantity : null;
-  const inventoryValue = averageUnitCost === null ? null : availableStock * averageUnitCost;
+  const inventoryValue = averageUnitCost === null ? null : onHandStock * averageUnitCost;
   const price = Number(product.price);
   const grossMarginPercent = averageUnitCost !== null && price > 0
     ? ((price - averageUnitCost) / price) * 100
@@ -102,6 +102,8 @@ export function calculateInventoryMetrics(product, orders = [], purchaseOrders =
     leadTimeSource: leadTimeSamples > 0 ? 'historical' : 'default',
     reorderPoint,
     availableStock,
+    reservedStock,
+    onHandStock,
     runoutDays,
     averageUnitCost,
     inventoryValue,
