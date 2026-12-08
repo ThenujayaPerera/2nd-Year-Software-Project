@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 @Service
@@ -62,6 +63,44 @@ public class SmsService {
             log.warn("Notify.lk API call failed for {}: {}. Code was logged for fallback.", formattedPhone, ex.getMessage());
             return true; // Keep registration responsive
         }
+    }
+
+    public boolean sendTextMessage(String phoneNumber, String messageBody) {
+        String formattedPhone = formatSriLankanPhoneNumber(phoneNumber);
+        if (!formattedPhone.matches("\\d{9,15}") || !StringUtils.hasText(messageBody)) {
+            log.warn("SMS not sent because the phone number or message is invalid.");
+            return false;
+        }
+        if (!StringUtils.hasText(userId)
+                || !StringUtils.hasText(smsApiKey)
+                || "YOUR_NOTIFY_LK_API_KEY".equalsIgnoreCase(smsApiKey)) {
+            log.warn("SMS not sent because Notify.lk credentials are not configured.");
+            return false;
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+        MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
+        map.add("user_id", userId);
+        map.add("api_key", smsApiKey);
+        map.add("sender_id", senderId);
+        map.add("to", formattedPhone);
+        map.add("message", messageBody);
+
+        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(map, headers);
+        try {
+            ResponseEntity<String> response = restTemplate.postForEntity(smsProviderUrl, request, String.class);
+            if (response.getStatusCode().is2xxSuccessful()) {
+                return true;
+            }
+            log.warn("Notify.lk did not accept the supplier SMS (HTTP {}).", response.getStatusCode());
+        } catch (RestClientException ex) {
+            log.warn("Notify.lk supplier SMS request failed: {}", ex.getClass().getSimpleName());
+        } catch (IllegalArgumentException ex) {
+            log.warn("Notify.lk supplier SMS configuration is invalid: {}", ex.getClass().getSimpleName());
+        }
+        return false;
     }
 
     private String formatSriLankanPhoneNumber(String phone) {

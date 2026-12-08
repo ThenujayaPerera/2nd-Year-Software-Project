@@ -1,6 +1,7 @@
 package com.example.back_end.controller;
 
 import com.example.back_end.dto.PurchaseOrderCreateRequest;
+import com.example.back_end.dto.PurchaseOrderNotificationResponse;
 import com.example.back_end.dto.PurchaseOrderResponse;
 import com.example.back_end.service.PurchaseOrderService;
 import jakarta.validation.Valid;
@@ -40,5 +41,10 @@ public class PurchaseOrderController {
     @PatchMapping("/{id}/receive")
     public ResponseEntity<PurchaseOrderResponse> receivePurchaseOrder(@PathVariable Long id) {
         return ResponseEntity.ok(purchaseOrderService.receivePurchaseOrder(id));
+    }
+
+    @PostMapping("/{id}/notify-supplier")
+    public ResponseEntity<PurchaseOrderNotificationResponse> notifySupplier(@PathVariable Long id) {
+        return ResponseEntity.ok(purchaseOrderService.notifySupplier(id));
     }
 }

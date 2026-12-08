@@ -142,13 +142,45 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
         setPurchaseOrderError(getAdminRequestErrorMessage(response, 'create purchase order'));
         return;
       }
+      const savedPurchaseOrder = await response.json();
       setPurchaseOrderProduct(null);
-      setPurchaseOrderNotice('Purchase order saved as a draft. Stock will increase only after it is marked received.');
+      setPurchaseOrderNotice(null);
       setIsLoadingPurchaseOrders(true);
       await loadPurchaseOrders();
+
+      try {
+        const notificationResponse = await fetch(
+          `${API_BASE_URL}/purchase-orders/${savedPurchaseOrder.id}/notify-supplier`,
+          { method: 'POST' }
+        );
+        if (!notificationResponse.ok) {
+          setPurchaseOrderError(
+            `Draft PO-${savedPurchaseOrder.id} was saved, but supplier SMS could not be sent. `
+            + getAdminRequestErrorMessage(notificationResponse, 'send supplier SMS')
+          );
+          return;
+        }
+
+        const notification = await notificationResponse.json();
+        if (notification.sent) {
+          setPurchaseOrderNotice(
+            `Draft PO-${savedPurchaseOrder.id} saved. ${notification.message} Stock will increase only after it is marked received.`
+          );
+        } else {
+          setPurchaseOrderError(
+            `Draft PO-${savedPurchaseOrder.id} was saved, but supplier SMS was not sent: ${notification.message}`
+          );
+        }
+      } catch (notificationError) {
+        console.error('Purchase order saved, but supplier SMS could not be confirmed.', notificationError);
+        setPurchaseOrderError(
+          `Draft PO-${savedPurchaseOrder.id} was saved, but the SMS result could not be confirmed. `
+          + 'Check the PO list before retrying.'
+        );
+      }
     } catch (error) {
-      console.error('Unable to create purchase order.', error);
-      setPurchaseOrderError('Could not connect to the server. Check your connection and try again.');
+      console.error('Could not confirm purchase order creation.', error);
+      setPurchaseOrderError('Could not confirm whether the PO was saved. Refresh the PO list before retrying.');
     } finally {
       setIsCreatingPurchaseOrder(false);
     }
