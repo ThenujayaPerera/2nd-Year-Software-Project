@@ -34,9 +34,6 @@ public class MailService {
     @Value("${spring.mail.username:}")
     private String smtpUsername;
 
-    @Value("${spring.mail.from:}")
-    private String smtpFromEmail;
-
     private final RestTemplate restTemplate = new RestTemplate();
 
     public void sendOtpEmail(String toEmail, String otp) {
@@ -234,23 +231,13 @@ public class MailService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setTo(toEmail);
             helper.setSubject(subject);
-            helper.setFrom(resolveSmtpFromAddress());
+            helper.setFrom(StringUtils.hasText(smtpUsername) ? smtpUsername : "noreply@nvshop.lk");
             helper.setText(fallbackText, htmlBody);
             mailSender.send(message);
             log.info("HTML Email [{}] sent to {} via Gmail SMTP", subject, toEmail);
         } catch (Exception e) {
             log.warn("SMTP HTML delivery failed: {}. Falling back to simple text.", e.getMessage());
         }
-    }
-
-    private String resolveSmtpFromAddress() {
-        if (StringUtils.hasText(smtpFromEmail)) {
-            return smtpFromEmail;
-        }
-        if (StringUtils.hasText(smtpUsername) && !"resend".equalsIgnoreCase(smtpUsername)) {
-            return smtpUsername;
-        }
-        return StringUtils.hasText(fromEmail) ? fromEmail : "noreply@nvshop.lk";
     }
 
     private String buildTextBody(String otp) {

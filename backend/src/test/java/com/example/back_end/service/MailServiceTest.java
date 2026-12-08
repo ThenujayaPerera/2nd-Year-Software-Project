@@ -34,22 +34,4 @@ class MailServiceTest {
         assertEquals("user@example.com", message.getRecipients(Message.RecipientType.TO)[0].toString());
     }
 
-    @Test
-    void sendOtpEmailUsesVerifiedSenderForResendSmtpLogin() throws Exception {
-        MailService mailService = new MailService();
-        JavaMailSender mailSender = mock(JavaMailSender.class);
-        MimeMessage message = new MimeMessage(Session.getInstance(new Properties()));
-
-        ReflectionTestUtils.setField(mailService, "mailSender", mailSender);
-        ReflectionTestUtils.setField(mailService, "resendApiKey", "");
-        ReflectionTestUtils.setField(mailService, "fromEmail", "orders@example.com");
-        ReflectionTestUtils.setField(mailService, "smtpUsername", "resend");
-        ReflectionTestUtils.setField(mailService, "smtpFromEmail", "");
-        when(mailSender.createMimeMessage()).thenReturn(message);
-
-        mailService.sendOtpEmail("user@example.com", "123456");
-
-        verify(mailSender).send(message);
-        assertEquals("orders@example.com", message.getFrom()[0].toString());
-    }
 }
