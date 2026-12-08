@@ -2,8 +2,9 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Search, Filter, AlertTriangle, TrendingDown, TrendingUp, PackageOpen, Download, X, ClipboardList } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
 import { fetchWithAdminAuth as fetch, fetchAdminJson, getAdminRequestErrorMessage } from '../config/adminFetch';
+import { calculateInventoryMetrics } from '../utils/inventoryMetrics';
 
-export default function StockManagementTab({ products, onUpdateStock }) {
+export default function StockManagementTab({ products, orders = [], onUpdateStock }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [stockModalProduct, setStockModalProduct] = useState(null);
@@ -83,71 +84,12 @@ export default function StockManagementTab({ products, onUpdateStock }) {
     };
   }, []);
 
-  // Pseudo-random number generator to create stable mock data based on product ID
-  const generateHash = (str) => {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return Math.abs(hash);
-  };
-
   const enhancedProducts = useMemo(() => {
-    return products.map(product => {
-      const hash = generateHash(product.id.toString());
-      
-      // MOCK DATA GENERATION (Stable per product)
-      const weeklySales = (hash % 25) + 1; // 1-25
-      const returnRate = (hash % 100) / 10; // 0.0 - 9.9%
-      const leadTime = (hash % 10) + 7; // 7-16 days
-      const safetyStock = Math.ceil(weeklySales * 0.5); // Buffer
-      const rop = Math.ceil((weeklySales / 7) * leadTime) + safetyStock;
-      const reservedStock = Math.floor(weeklySales * 0.3); // Some stock reserved for pending orders
-      
-      const physicalStock = product.stock || 0;
-      const availableStock = Math.max(0, physicalStock - reservedStock);
-      
-      const dailySales = weeklySales / 7;
-      const runoutDays = dailySales > 0 ? Math.floor(availableStock / dailySales) : 999;
-      
-      const margin = (hash % 30) + 15; // 15-45%
-      const costPrice = product.price * (1 - (margin / 100));
-      const inventoryValue = physicalStock * costPrice;
-      
-      let healthStatus = 'Healthy';
-      let healthColor = 'text-emerald-700 bg-emerald-50 border-emerald-200';
-      
-      if (physicalStock === 0) {
-        healthStatus = 'Out of Stock';
-        healthColor = 'text-red-700 bg-red-50 border-red-200';
-      } else if (availableStock <= rop) {
-        healthStatus = 'Reorder Now';
-        healthColor = 'text-amber-700 bg-amber-50 border-amber-200';
-      } else if (runoutDays > 90) {
-        healthStatus = 'Overstocked';
-        healthColor = 'text-blue-700 bg-blue-50 border-blue-200';
-      }
-
-      return {
-        ...product,
-        metrics: {
-          weeklySales,
-          returnRate,
-          leadTime,
-          rop,
-          reservedStock,
-          availableStock,
-          physicalStock,
-          runoutDays,
-          inventoryValue,
-          margin,
-          costPrice,
-          healthStatus,
-          healthColor
-        }
-      };
-    });
-  }, [products]);
+    return products.map((product) => ({
+      ...product,
+      metrics: calculateInventoryMetrics(product, orders, purchaseOrders)
+    }));
+  }, [products, orders, purchaseOrders]);
 
   const filteredProducts = enhancedProducts.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -157,6 +99,7 @@ export default function StockManagementTab({ products, onUpdateStock }) {
     if (filterStatus === 'OOS') return p.metrics.healthStatus === 'Out of Stock';
     if (filterStatus === 'REORDER') return p.metrics.healthStatus === 'Reorder Now';
     if (filterStatus === 'OVERSTOCKED') return p.metrics.healthStatus === 'Overstocked';
+    if (filterStatus === 'NO_DEMAND') return p.metrics.healthStatus === 'No Recent Demand';
     return true;
   });
 
@@ -261,16 +204,18 @@ export default function StockManagementTab({ products, onUpdateStock }) {
     }
   };
 
-  const totalValue = enhancedProducts.reduce((sum, p) => sum + p.metrics.inventoryValue, 0);
+  const totalValue = enhancedProducts.reduce((sum, p) => sum + (p.metrics.inventoryValue || 0), 0);
+  const productsWithCostData = enhancedProducts.filter((p) => p.metrics.inventoryValue !== null).length;
   const outOfStockCount = enhancedProducts.filter(p => p.metrics.healthStatus === 'Out of Stock').length;
   const reorderCount = enhancedProducts.filter(p => p.metrics.healthStatus === 'Reorder Now').length;
+  const healthyCount = enhancedProducts.filter(p => p.metrics.healthStatus === 'Healthy').length;
 
   return (
     <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h3 className="font-bold text-slate-900 text-base">Advanced Inventory & Replenishment</h3>
-          <p className="text-xs text-slate-500 mt-1">Manage physical stock, velocity, financial impact, and reorder triggers.</p>
+          <p className="text-xs text-slate-500 mt-1">Demand is calculated from order history; cost and lead time use received purchase orders.</p>
         </div>
         <div className="flex gap-2">
           <button className="px-4 py-2 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold text-xs flex items-center gap-2 transition-all">
@@ -282,8 +227,13 @@ export default function StockManagementTab({ products, onUpdateStock }) {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Total Inventory Value</p>
-          <div className="text-xl font-black text-slate-900">LKR {totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Inventory Value (known cost)</p>
+          <div className="text-xl font-black text-slate-900">
+            {productsWithCostData > 0
+              ? `LKR ${totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}`
+              : 'N/A'}
+          </div>
+          <p className="text-[10px] text-slate-500 mt-1">{productsWithCostData} of {enhancedProducts.length} products have received-cost data</p>
         </div>
         <div className="bg-red-50 rounded-2xl p-4 border border-red-100">
           <p className="text-xs font-bold text-red-600 uppercase tracking-wider mb-1">Out of Stock</p>
@@ -296,10 +246,23 @@ export default function StockManagementTab({ products, onUpdateStock }) {
         <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
           <p className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-1">Healthy SKUs</p>
           <div className="text-xl font-black text-emerald-900">
-            {enhancedProducts.length - outOfStockCount - reorderCount} Items
+            {healthyCount} Items
           </div>
         </div>
       </div>
+
+      <details className="rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-xs text-slate-700">
+        <summary className="cursor-pointer font-bold text-blue-800">How these figures are calculated</summary>
+        <ul className="mt-2 space-y-1 list-disc pl-5">
+          <li>Weekly run-rate is non-cancelled, non-failed order units from the last 28 days divided by 4.</li>
+          <li>Lead time is the average days between received purchase-order creation and receipt; it defaults to 14 days until receipts exist.</li>
+          <li>Safety stock is half of one week&apos;s run-rate. Reorder point = daily run-rate × lead time + safety stock.</li>
+          <li>Overstocked means projected stock coverage is more than 90 days.</li>
+          <li>Checkout already deducts ordered units from stock, so no extra reservation is subtracted here.</li>
+          <li>Inventory value and gross margin use weighted unit costs from received purchase orders. Without cost history they show N/A.</li>
+          <li>Returns are not tracked in the order data, so no return-rate estimate is shown.</li>
+        </ul>
+      </details>
 
       <div className="flex flex-col sm:flex-row gap-4 items-center">
         <div className="relative flex-1 w-full">
@@ -323,6 +286,7 @@ export default function StockManagementTab({ products, onUpdateStock }) {
             <option value="OOS">Out of Stock</option>
             <option value="REORDER">Reorder Now</option>
             <option value="OVERSTOCKED">Overstocked</option>
+            <option value="NO_DEMAND">No Recent Demand</option>
           </select>
         </div>
       </div>
@@ -332,7 +296,7 @@ export default function StockManagementTab({ products, onUpdateStock }) {
           <thead className="bg-slate-50">
             <tr className="border-b border-slate-100 text-slate-500">
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Product / SKU</th>
-              <th className="px-4 py-3 font-bold uppercase tracking-wider">Stock (Avail / Phys)</th>
+              <th className="px-4 py-3 font-bold uppercase tracking-wider">Stock Available</th>
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Weekly Run-Rate</th>
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Runout Projection</th>
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Reorder Status</th>
@@ -350,31 +314,30 @@ export default function StockManagementTab({ products, onUpdateStock }) {
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1.5">
                     <span className="font-black text-slate-900 text-sm">{p.metrics.availableStock}</span>
-                    <span className="text-slate-400">/</span>
-                    <span className="text-slate-500">{p.metrics.physicalStock}</span>
-                  </div>
-                  <div className="text-[10px] text-red-500 font-medium mt-0.5" title="Reserved for pending orders">
-                    {p.metrics.reservedStock} reserved
+                    <span className="text-slate-500">units</span>
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-bold text-slate-700">{p.metrics.weeklySales} units/wk</div>
-                  <div className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
-                    {p.metrics.returnRate}% Return Rate
+                  <div className="font-bold text-slate-700">{p.metrics.weeklyRunRate.toFixed(1)} units/wk</div>
+                  <div className="text-[10px] text-slate-500 mt-0.5">
+                    {p.metrics.unitsOrderedLast28Days} units in 28 days · {p.metrics.safetyStock} safety stock
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  {p.metrics.runoutDays < 999 ? (
+                  {p.metrics.runoutDays !== null ? (
                     <>
-                      <div className={`font-bold ${p.metrics.runoutDays < 15 ? 'text-red-600' : 'text-slate-700'}`}>
+                      <div className={`font-bold ${p.metrics.runoutDays < p.metrics.leadTimeDays ? 'text-red-600' : 'text-slate-700'}`}>
                         {p.metrics.runoutDays} Days Left
                       </div>
                       <div className="text-[10px] text-slate-500 mt-0.5">
-                        Lead time: {p.metrics.leadTime}d
+                        Lead time: {p.metrics.leadTimeDays}d{p.metrics.leadTimeSource === 'default' ? ' (default)' : ''}
                       </div>
                     </>
                   ) : (
-                    <span className="text-slate-400">N/A</span>
+                    <div className="text-slate-400">
+                      N/A
+                      <div className="text-[10px]">No recent demand</div>
+                    </div>
                   )}
                 </td>
                 <td className="px-4 py-3">
@@ -383,16 +346,23 @@ export default function StockManagementTab({ products, onUpdateStock }) {
                     {p.metrics.healthStatus === 'Reorder Now' && <TrendingDown className="w-3 h-3" />}
                     {p.metrics.healthStatus === 'Healthy' && <TrendingUp className="w-3 h-3" />}
                     {p.metrics.healthStatus === 'Overstocked' && <PackageOpen className="w-3 h-3" />}
+                    {p.metrics.healthStatus === 'No Recent Demand' && <PackageOpen className="w-3 h-3" />}
                     {p.metrics.healthStatus}
                   </span>
                   <div className="text-[10px] text-slate-500 mt-1">
-                    ROP: {p.metrics.rop}
+                    Reorder point: {p.metrics.reorderPoint}
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-bold text-slate-900">LKR {p.metrics.inventoryValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-                  <div className="text-[10px] text-emerald-600 font-semibold mt-0.5">
-                    Margin: {p.metrics.margin}%
+                  <div className="font-bold text-slate-900">
+                    {p.metrics.inventoryValue === null
+                      ? 'N/A'
+                      : `LKR ${p.metrics.inventoryValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-semibold mt-0.5">
+                    {p.metrics.grossMarginPercent === null
+                      ? 'Cost unavailable'
+                      : `Gross margin: ${p.metrics.grossMarginPercent.toFixed(1)}%`}
                   </div>
                 </td>
                 <td className="px-4 py-3 text-right">

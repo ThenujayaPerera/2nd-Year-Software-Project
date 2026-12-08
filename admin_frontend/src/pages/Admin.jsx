@@ -2244,6 +2244,7 @@ export default function Admin({ admin, onLogout }) {
           {activeTab === 'stock' && (
             <StockManagementTab 
               products={products} 
+              orders={orders}
               onUpdateStock={() => fetchAdminData()} 
             />
           )}
