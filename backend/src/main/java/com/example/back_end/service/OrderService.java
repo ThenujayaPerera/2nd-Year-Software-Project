@@ -32,7 +32,6 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final PaymentTransactionRepository paymentTransactionRepository;
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
-    private final MailService mailService;
     private final OrderStreamService orderStreamService;
 
     @Transactional
@@ -109,13 +108,6 @@ public class OrderService {
         txn.setStatus("SUCCESS".equalsIgnoreCase(savedOrder.getPaymentStatus()) ? "SUCCESS" : "PENDING");
         paymentTransactionRepository.save(txn);
 
-        // FR1.7: Send instant Order Confirmation Email to customer
-        try {
-            mailService.sendOrderConfirmationEmail(savedOrder);
-        } catch (Exception e) {
-            log.warn("Failed to dispatch confirmation email: {}", e.getMessage());
-        }
-
         // Live broadcast order placement to real-time streams
         try {
             orderStreamService.broadcastOrderUpdate(savedOrder);
@@ -183,13 +175,6 @@ public class OrderService {
         );
         order.getStatusHistory().add(history);
         Order updated = orderRepository.save(order);
-
-        // Dispatch status update notification email to customer
-        try {
-            mailService.sendOrderStatusUpdateEmail(updated);
-        } catch (Exception e) {
-            log.warn("Failed to dispatch order status update email: {}", e.getMessage());
-        }
 
         // Live broadcast order status change to real-time customer tracking
         try {

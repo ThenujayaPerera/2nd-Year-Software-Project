@@ -135,7 +135,6 @@ public class UserService {
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid email"));
 
         user.setIsActive(true);
-        user.setIsEmailVerified(true);
         user.setIsPhoneVerified(true);
         userRepository.save(user);
 
@@ -163,7 +162,7 @@ public class UserService {
 
         user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
         user.setIsActive(true);
-        user.setIsEmailVerified(true);
+        user.setIsPhoneVerified(true);
         User savedUser = userRepository.save(user);
 
         String token = tokenService.createToken(savedUser.getId(), savedUser.getEmail(), "USER", false);

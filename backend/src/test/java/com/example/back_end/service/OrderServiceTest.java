@@ -37,8 +37,6 @@ class OrderServiceTest {
     @Mock
     private OrderStatusHistoryRepository orderStatusHistoryRepository;
     @Mock
-    private MailService mailService;
-    @Mock
     private OrderStreamService orderStreamService;
 
     private OrderService orderService;
@@ -52,7 +50,6 @@ class OrderServiceTest {
                 productRepository,
                 paymentTransactionRepository,
                 orderStatusHistoryRepository,
-                mailService,
                 orderStreamService
         );
     }

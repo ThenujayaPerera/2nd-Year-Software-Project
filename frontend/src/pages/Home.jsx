@@ -61,7 +61,7 @@ export default function Home() {
       setIsEliteSubmitting(false);
       setIsEliteJoined(true);
       toast(
-        `Thank you for joining NV Elite! We've sent a welcome confirmation email with your exclusive LKR 1,000 discount voucher code to ${eliteEmail.trim()}. Please check your inbox!`,
+        'Thank you for your interest in NV Elite!',
         {
           type: 'success',
           title: 'Thank You for Joining NV Elite! 🎉',

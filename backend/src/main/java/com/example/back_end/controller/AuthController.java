@@ -5,8 +5,9 @@ import com.example.back_end.dto.LoginRequestDTO;
 import com.example.back_end.dto.OtpResponseDTO;
 import com.example.back_end.dto.OtpVerifyDTO;
 import com.example.back_end.dto.UserCreateDTO;
+import com.example.back_end.entity.User;
+import com.example.back_end.repository.UserRepository;
 import com.example.back_end.security.AuthenticatedPrincipal;
-import com.example.back_end.service.MailService;
 import com.example.back_end.service.OtpService;
 import com.example.back_end.service.SmsService;
 import com.example.back_end.service.TokenRevocationService;
@@ -34,7 +35,7 @@ public class AuthController {
     private OtpService otpService;
 
     @Autowired
-    private MailService mailService;
+    private UserRepository userRepository;
 
     @Autowired
     private SmsService smsService;
@@ -43,39 +44,26 @@ public class AuthController {
     private TokenRevocationService tokenRevocationService;
 
     /**
-     * Register a new user (Step 1: Save unverified user & send OTP to Email & Mobile Phone)
+     * Register a new user and send a verification OTP by SMS.
      * POST /api/auth/register
      */
     @PostMapping("/register")
     public ResponseEntity<OtpResponseDTO> register(@Valid @RequestBody UserCreateDTO userCreateDTO) {
-        log.info("Register request for email: {} and phone: {}", userCreateDTO.getEmail(), userCreateDTO.getPhone());
+        log.info("Register request for email: {}", userCreateDTO.getEmail());
         userService.createUser(userCreateDTO);
-        
-        // Generate secure 6-digit OTP
         String otp = otpService.generateOtp(userCreateDTO.getEmail());
-
-        // Send Email OTP
-        try {
-            mailService.sendOtpEmail(userCreateDTO.getEmail(), otp);
-        } catch (Exception e) {
-            log.warn("Email OTP failed: {}", e.getMessage());
+        if (!smsService.sendOtpSms(userCreateDTO.getPhone(), otp)) {
+            otpService.removeOtp(userCreateDTO.getEmail());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(new OtpResponseDTO(
+                            userCreateDTO.getEmail(),
+                            "We couldn't send the verification SMS. Check your mobile number and try again."));
         }
-
-        // Send Phone SMS OTP if phone number is provided
-        if (StringUtils.hasText(userCreateDTO.getPhone())) {
-            try {
-                smsService.sendOtpSms(userCreateDTO.getPhone(), otp);
-            } catch (Exception e) {
-                log.warn("Phone SMS OTP failed: {}", e.getMessage());
-            }
-        }
-
-        String msg = StringUtils.hasText(userCreateDTO.getPhone())
-                ? "OTP verification code sent to your Mobile Phone and Email."
-                : "OTP sent to your email address.";
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new OtpResponseDTO(userCreateDTO.getEmail(), msg));
+                .body(new OtpResponseDTO(
+                        userCreateDTO.getEmail(),
+                        "A verification code has been sent by SMS to your mobile number."));
     }
 
     /**
@@ -94,30 +82,34 @@ public class AuthController {
     }
 
     /**
-     * Resend OTP to Phone & Email
+     * Resend OTP by SMS to the registered phone number.
      * POST /api/auth/resend-otp
      */
     @PostMapping("/resend-otp")
     public ResponseEntity<Map<String, String>> resendOtp(@RequestBody Map<String, String> body) {
         String email = body.get("email");
-        String phone = body.get("phone");
-
         if (!StringUtils.hasText(email)) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Email is required"));
+            return ResponseEntity.badRequest().body(Map.of("message", "Email is required to identify your account."));
         }
 
-        String otp = otpService.generateOtp(email);
-        try {
-            mailService.sendOtpEmail(email, otp);
-        } catch (Exception ignored) {}
-
-        if (StringUtils.hasText(phone)) {
-            try {
-                smsService.sendOtpSms(phone, otp);
-            } catch (Exception ignored) {}
+        User user = userRepository.findByEmailIgnoreCase(email.trim()).orElse(null);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "No account was found for this email address."));
+        }
+        if (!StringUtils.hasText(user.getPhone())) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "No mobile number is saved for this account."));
         }
 
-        return ResponseEntity.ok(Map.of("message", "New OTP code sent to your phone and email."));
+        String otp = otpService.generateOtp(user.getEmail());
+        if (!smsService.sendOtpSms(user.getPhone(), otp)) {
+            otpService.removeOtp(user.getEmail());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("message", "We couldn't send the verification SMS. Please try again."));
+        }
+
+        return ResponseEntity.ok(Map.of("message", "A new verification code was sent by SMS to your mobile number."));
     }
 
     /**
@@ -138,24 +130,30 @@ public class AuthController {
     @PostMapping("/forgot-password/request-otp")
     public ResponseEntity<?> requestForgotPasswordOtp(@Valid @RequestBody com.example.back_end.dto.ForgotPasswordRequestDTO request) {
         log.info("Forgot password OTP request for email: {}", request.getEmail());
-        if (!userService.existsByEmail(request.getEmail())) {
+        User user = userRepository.findByEmailIgnoreCase(request.getEmail().trim()).orElse(null);
+        if (user == null) {
             log.warn("Forgot password requested for non-existent email: {}", request.getEmail());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
                     "message", "No registered account was found with this email address."
             ));
         }
+        if (!StringUtils.hasText(user.getPhone())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "No mobile number is saved for this account. Contact support to reset your password."
+            ));
+        }
 
-        String otp = otpService.generateOtp(request.getEmail());
-
-        try {
-            mailService.sendForgotPasswordOtpEmail(request.getEmail(), otp);
-        } catch (Exception e) {
-            log.warn("Failed to deliver reset OTP email: {}", e.getMessage());
+        String otp = otpService.generateOtp(user.getEmail());
+        if (!smsService.sendOtpSms(user.getPhone(), otp)) {
+            otpService.removeOtp(user.getEmail());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                    "message", "We couldn't send the password reset SMS. Please try again."
+            ));
         }
 
         return ResponseEntity.ok(Map.of(
-                "email", request.getEmail(),
-                "message", "A 6-digit verification PIN has been sent to your email address."
+                "email", user.getEmail(),
+                "message", "A 6-digit password reset PIN was sent by SMS to your mobile number."
         ));
     }
 

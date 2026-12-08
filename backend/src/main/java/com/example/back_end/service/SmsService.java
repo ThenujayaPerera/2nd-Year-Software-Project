@@ -7,8 +7,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+
+import java.time.Duration;
 
 @Service
 @Slf4j
@@ -26,42 +29,44 @@ public class SmsService {
     @Value("${sms.provider.url:https://app.notify.lk/api/v1/send}")
     private String smsProviderUrl;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = createRestTemplate();
 
     public boolean sendOtpSms(String phoneNumber, String otp) {
         String formattedPhone = formatSriLankanPhoneNumber(phoneNumber);
-        String messageBody = String.format("Your NVSHOP.LK verification code is: %s. Valid for 5 minutes. Do not share this code.", otp);
-
-        log.info("=================================================");
-        log.info("📱 [NOTIFY.LK SMS GATEWAY] Dispatching to {}: Code = {}", formattedPhone, otp);
-        log.info("📱 Sender: {}, User ID: {}", senderId, userId);
-        log.info("=================================================");
-
-        if (!StringUtils.hasText(smsApiKey) || "YOUR_NOTIFY_LK_API_KEY".equalsIgnoreCase(smsApiKey)) {
-            log.info("Dev Mode: Simulated SMS delivery to {} successful.", formattedPhone);
-            return true;
+        if (!formattedPhone.matches("94\\d{9}")
+                || !StringUtils.hasText(userId)
+                || !StringUtils.hasText(smsApiKey)
+                || "YOUR_NOTIFY_LK_API_KEY".equalsIgnoreCase(smsApiKey)) {
+            log.warn("OTP SMS not sent because the mobile number or Notify.lk configuration is invalid.");
+            return false;
         }
 
+        String messageBody = String.format(
+                "Your NVSHOP.LK verification code is: %s. Valid for 10 minutes. Do not share this code.",
+                otp);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+        MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
+        map.add("user_id", userId);
+        map.add("api_key", smsApiKey);
+        map.add("sender_id", senderId);
+        map.add("to", formattedPhone);
+        map.add("message", messageBody);
+
+        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(map, headers);
         try {
-            // Notify.lk HTTP API v1 payload
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-
-            MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
-            map.add("user_id", userId);
-            map.add("api_key", smsApiKey);
-            map.add("sender_id", senderId);
-            map.add("to", formattedPhone);
-            map.add("message", messageBody);
-
-            HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(map, headers);
             ResponseEntity<String> response = restTemplate.postForEntity(smsProviderUrl, request, String.class);
-
-            log.info("Notify.lk Gateway Response Status: {}, Body: {}", response.getStatusCode(), response.getBody());
-            return response.getStatusCode().is2xxSuccessful();
-        } catch (Exception ex) {
-            log.warn("Notify.lk API call failed for {}: {}. Code was logged for fallback.", formattedPhone, ex.getMessage());
-            return true; // Keep registration responsive
+            boolean accepted = response.getStatusCode().is2xxSuccessful();
+            if (accepted) {
+                log.info("Notify.lk accepted the OTP SMS request.");
+            } else {
+                log.warn("Notify.lk rejected the OTP SMS request with HTTP {}.", response.getStatusCode());
+            }
+            return accepted;
+        } catch (RestClientException | IllegalArgumentException ex) {
+            log.warn("Notify.lk OTP SMS request failed: {}", ex.getClass().getSimpleName());
+            return false;
         }
     }
 
@@ -116,5 +121,12 @@ public class SmsService {
             return "94" + cleaned;
         }
         return cleaned;
+    }
+
+    private static RestTemplate createRestTemplate() {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(5));
+        requestFactory.setReadTimeout(Duration.ofSeconds(10));
+        return new RestTemplate(requestFactory);
     }
 }

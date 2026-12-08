@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { 
-  Mail, Lock, User, Phone, MapPin, Eye, EyeOff, Check, ArrowRight, 
-  ShieldCheck, RefreshCw, Smartphone, Bell, MessageSquare, ExternalLink, Inbox
+import {
+  Mail, Lock, User, Phone, MapPin, Eye, EyeOff, Check, ArrowRight,
+  ShieldCheck, RefreshCw, Smartphone, Bell, MessageSquare
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import { useAuthStore } from '../store';
@@ -35,13 +35,20 @@ Object.entries(SRI_LANKA_PROVINCES_DISTRICTS).forEach(([province, districts]) =>
 
 const ALL_DISTRICTS = Object.values(SRI_LANKA_PROVINCES_DISTRICTS).flat().sort();
 
+const normalizeSriLankanMobile = (phone) => {
+  let digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('94')) digits = digits.slice(2);
+  if (digits.startsWith('0')) digits = digits.slice(1);
+  return digits;
+};
+
+const formatPhoneForDisplay = (phone) => `+94 ${normalizeSriLankanMobile(phone)}`;
+
 export default function Register() {
   const navigate = useNavigate();
   const { login } = useAuthStore();
   const { shopDetails } = useShopDetails();
   const [showPassword, setShowPassword] = useState(false);
-  const [verificationMethod, setVerificationMethod] = useState('both'); // 'email', 'phone', or 'both'
-  
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -61,6 +68,7 @@ export default function Register() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
+  const [smsDeliveryFailed, setSmsDeliveryFailed] = useState(false);
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState('');
   const [resendTimer, setResendTimer] = useState(60);
@@ -92,6 +100,9 @@ export default function Register() {
     if (!formData.firstName.trim()) newErrors.firstName = 'First name is required';
     if (!formData.lastName.trim()) newErrors.lastName = 'Last name is required';
     if (!formData.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) newErrors.email = 'Valid email address is required';
+    if (!/^7\d{8}$/.test(normalizeSriLankanMobile(formData.phone))) {
+      newErrors.phone = 'Enter a valid Sri Lankan mobile number for SMS verification';
+    }
     if (formData.password.length < 6) newErrors.password = 'Password must be at least 6 characters';
     if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
     if (!formData.agreeTerms) newErrors.agreeTerms = 'You must agree to the Terms & Conditions';
@@ -151,12 +162,21 @@ export default function Register() {
       });
 
       setOtpSent(true);
+      setSmsDeliveryFailed(false);
       setResendTimer(60);
       setCanResend(false);
       setOtpError('');
     } catch (error) {
-      const errorMsg = error.response?.data?.message || 'Registration failed. Email might already exist.';
-      setErrors({ server: errorMsg });
+      const errorMsg = error.response?.data?.message || 'Registration failed. Please check your details and try again.';
+      if (error.response?.status === 503) {
+        setOtpSent(true);
+        setSmsDeliveryFailed(true);
+        setOtpError(errorMsg);
+        setResendTimer(0);
+        setCanResend(true);
+      } else {
+        setErrors({ server: errorMsg });
+      }
     } finally {
       setLoading(false);
     }
@@ -200,11 +220,11 @@ export default function Register() {
         name: `${formData.firstName} ${formData.lastName}`, 
         email: formData.email, 
         phone: formData.phone,
-        isEmailVerified: true 
+        isPhoneVerified: true
       });
       navigate('/');
     } catch (error) {
-      setOtpError(error.response?.data?.message || 'Invalid or expired verification code. Please check your email inbox or phone.');
+      setOtpError(error.response?.data?.message || 'Invalid or expired SMS code. Request a new code and try again.');
     } finally {
       setLoading(false);
     }
@@ -214,17 +234,23 @@ export default function Register() {
     if (!canResend) return;
     setLoading(true);
     try {
-      await fetch(`${API_BASE_URL}/auth/resend-otp`, {
+      const response = await fetch(`${API_BASE_URL}/auth/resend-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: formData.email, phone: formData.phone }),
+        body: JSON.stringify({ email: formData.email }),
       });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.message || 'Could not resend the SMS. Please try again.');
+      }
       setResendTimer(60);
       setCanResend(false);
       setOtpError('');
       setOtpDigits(['', '', '', '', '', '']);
+      setSmsDeliveryFailed(false);
     } catch (err) {
-      console.warn('Resend OTP error:', err);
+      setSmsDeliveryFailed(true);
+      setOtpError(err.message || 'Could not resend the SMS. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -247,22 +273,22 @@ export default function Register() {
                 </Link>
 
                 <h2 className="text-3xl font-black leading-tight mb-4">
-                  {otpSent ? 'Email & Phone Verification' : 'Join NVSHOP.LK Customer Rewards'}
+                  {otpSent ? 'Phone Verification' : 'Join NVSHOP.LK Customer Rewards'}
                 </h2>
                 <p className="text-blue-100 text-xs sm:text-sm leading-relaxed mb-6">
                   {otpSent
-                    ? 'Enter the 6-digit verification code sent to your email inbox and phone number to activate your account.'
-                    : 'Create your account to unlock instant express checkout, email invoices, live delivery tracking, and genuine brand warranties in Sri Lanka.'}
+                    ? 'Enter the 6-digit verification code sent by SMS to activate your account.'
+                    : 'Create your account to unlock express checkout, live delivery tracking, and genuine brand warranties in Sri Lanka.'}
                 </p>
 
                 <div className="space-y-3 pt-2 text-xs">
                   <div className="flex items-center gap-2.5">
                     <div className="p-1 rounded-full bg-blue-500/30 text-white"><Check className="w-3.5 h-3.5 stroke-[3]" /></div>
-                    <span>Instant Email OTP & SMS Verification</span>
+                    <span>SMS phone verification</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <div className="p-1 rounded-full bg-blue-500/30 text-white"><Check className="w-3.5 h-3.5 stroke-[3]" /></div>
-                    <span>Automated HTML Invoices sent to your Email</span>
+                    <span>Order history and live delivery tracking</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <div className="p-1 rounded-full bg-blue-500/30 text-white"><Check className="w-3.5 h-3.5 stroke-[3]" /></div>
@@ -277,41 +303,31 @@ export default function Register() {
               </div>
             </div>
 
-            {/* Right Column: Dynamic Form (Registration ➔ 6-Digit Email & SMS OTP Stage) */}
+            {/* Right Column: Registration and SMS verification */}
             <div className="p-5 sm:p-8 md:p-12 flex flex-col justify-center">
               
-              {/* STAGE 2: 6-DIGIT EMAIL & SMS OTP VERIFICATION SCREEN */}
+              {/* STAGE 2: SMS OTP verification */}
               {otpSent ? (
                 <div className="space-y-5 sm:space-y-6 animate-in fade-in zoom-in-95">
                   
-                  {/* Email & SMS Dispatch Banner */}
+                  {/* SMS dispatch banner */}
                   <div className="p-3.5 sm:p-4 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 rounded-2xl space-y-2">
                     <div className="flex items-center gap-2 text-xs font-bold text-blue-900 dark:text-blue-300">
-                      <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                      <span>Verification Code Sent via Email & SMS</span>
+                      <Smartphone className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                      <span>{smsDeliveryFailed ? 'SMS delivery failed' : 'Verification code sent by SMS'}</span>
                     </div>
                     
                     <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 pl-6">
-                      <p>📧 Email: <strong className="text-slate-900 dark:text-white font-mono">{formData.email}</strong></p>
-                      {formData.phone && (
-                        <p>📱 Mobile: <strong className="text-slate-900 dark:text-white font-mono">+94 {formData.phone}</strong></p>
-                      )}
+                      <p>Mobile number: <strong className="text-slate-900 dark:text-white font-mono">{formatPhoneForDisplay(formData.phone)}</strong></p>
                     </div>
-
-                    <a
-                      href="https://mail.google.com"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 pl-6 hover:underline"
-                    >
-                      <Inbox className="w-3.5 h-3.5" /> Open Gmail Inbox <ExternalLink className="w-3 h-3" />
-                    </a>
                   </div>
 
                   <div className="text-center">
                     <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">Enter Verification Code</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Enter the 6-digit code received on your Email or SMS
+                      {smsDeliveryFailed
+                        ? 'A code has not been delivered yet. Use Resend Code to try again.'
+                        : 'Enter the 6-digit code received by SMS'}
                     </p>
                   </div>
 
@@ -343,11 +359,11 @@ export default function Register() {
                       disabled={loading || otpDigits.join('').length !== 6}
                       className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2"
                     >
-                      {loading ? 'Verifying Code...' : 'Verify Email & Activate Account'}
+                      {loading ? 'Verifying Code...' : 'Verify Phone & Activate Account'}
                     </button>
 
                     <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <span>Didn't receive email code?</span>
+                      <span>Didn't receive the SMS?</span>
                       {canResend ? (
                         <button
                           type="button"
@@ -368,7 +384,7 @@ export default function Register() {
                   <div>
                     <h3 className="text-2xl font-black text-slate-900 dark:text-white">Create Account</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Register to receive an Email & SMS verification code
+                      Register to receive an SMS verification code
                     </p>
                   </div>
 
@@ -406,11 +422,10 @@ export default function Register() {
                     </div>
                   </div>
 
-                  {/* Email Input (Primary Verification Method) */}
+                  {/* Email identifies the account; verification is sent by SMS. */}
                   <div>
                     <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center justify-between">
-                      <span>Email Address (For Verification Code)</span>
-                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">Required for OTP</span>
+                      <span>Email Address</span>
                     </label>
                     <div className="relative flex items-center">
                       <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
@@ -429,7 +444,7 @@ export default function Register() {
                   {/* Phone Number Field with Sri Lanka +94 Country Prefix */}
                   <div>
                     <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center justify-between">
-                      <span>Mobile Phone Number (Optional SMS OTP)</span>
+                      <span>Mobile Phone Number (Required for SMS verification)</span>
                       <span className="text-[10px] text-slate-400 dark:text-slate-500">Sri Lanka</span>
                     </label>
                     <div className="relative flex items-center">
@@ -440,6 +455,7 @@ export default function Register() {
                       <input
                         type="tel"
                         name="phone"
+                        required
                         value={formData.phone}
                         onChange={handleChange}
                         placeholder="76 989 0079"

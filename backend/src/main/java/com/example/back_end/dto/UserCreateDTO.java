@@ -19,6 +19,7 @@ public class UserCreateDTO {
     @Email(message = "Email should be valid")
     private String email;
 
+    @NotBlank(message = "Mobile phone number is required for SMS verification")
     private String phone;
 
     private String address;

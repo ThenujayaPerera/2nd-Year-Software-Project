@@ -43,9 +43,6 @@ dependencies {
     // Jackson for JSON processing
     implementation 'com.fasterxml.jackson.core:jackson-databind'
 
-    // Mail sender for OTP delivery
-    implementation 'org.springframework.boot:spring-boot-starter-mail'
-
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'

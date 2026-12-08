@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import Layout from '../components/Layout';
 import Alert from '../components/Alert';
 import { useAuthStore } from '../store';
@@ -7,7 +7,10 @@ import { authAPI } from '../services/api';
 import { Mail, Lock, Eye, EyeOff, LogIn, KeyRound, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react';
 
 export default function Login() {
-  const [mode, setMode] = useState('login'); // 'login' | 'forgot-request' | 'forgot-reset'
+  const location = useLocation();
+  const [mode, setMode] = useState(
+    () => new URLSearchParams(location.search).get('mode') === 'forgot-request' ? 'forgot-request' : 'login'
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -70,11 +73,11 @@ export default function Login() {
       await authAPI.requestForgotPasswordOtp({ email: email.trim() });
       setAlert({
         type: 'success',
-        message: 'A 6-digit verification PIN has been sent to your email. Enter it below along with your new password.'
+        message: 'A 6-digit PIN has been sent by SMS to the mobile number saved on your account.'
       });
       setMode('forgot-reset');
     } catch (error) {
-      const errorMsg = error.response?.data?.message || 'Failed to dispatch reset PIN. Please check your email and try again.';
+      const errorMsg = error.response?.data?.message || 'Failed to send the reset PIN by SMS. Please try again.';
       setAlert({ type: 'error', message: errorMsg });
     } finally {
       setLoading(false);
@@ -86,7 +89,7 @@ export default function Login() {
     setAlert(null);
 
     if (!otp || otp.trim().length !== 6) {
-      setAlert({ type: 'error', message: 'Please enter the 6-digit numeric PIN sent to your email.' });
+      setAlert({ type: 'error', message: 'Please enter the 6-digit PIN sent by SMS to your registered mobile number.' });
       return;
     }
 
@@ -173,7 +176,7 @@ export default function Login() {
               <p className="text-slate-200 leading-relaxed text-sm max-w-sm">
                 {mode === 'login'
                   ? 'Sign in to manage your orders, track deliveries, and access exclusive member deals on authentic tech accessories.'
-                  : 'Verify your identity with an email verification PIN to restore full account access and set your new password.'}
+                  : 'Verify your identity with an SMS PIN to restore account access and set a new password.'}
               </p>
             </div>
 
@@ -206,7 +209,7 @@ export default function Login() {
                 </button>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mb-1.5 sm:mb-2">Forgot Password</h1>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-                  Enter your registered email address and we will dispatch a 6-digit verification PIN to your inbox.
+                  Enter your registered email address. We will send a 6-digit PIN by SMS to the mobile number on your account.
                 </p>
               </div>
             )}
@@ -225,7 +228,7 @@ export default function Login() {
                 </button>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mb-1.5 sm:mb-2">Set New Password</h1>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-                  Enter the 6-digit PIN sent to <span className="font-bold text-slate-700 dark:text-slate-200">{email}</span> and specify your new password twice.
+                  Enter the 6-digit PIN sent by SMS to the mobile number on your account, then specify your new password twice.
                 </p>
               </div>
             )}
