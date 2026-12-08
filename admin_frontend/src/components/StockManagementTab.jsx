@@ -393,14 +393,16 @@ export default function StockManagementTab({ products, orders = [], onUpdateStoc
                   >
                     Adjust Stock
                   </button>
-                  {p.metrics.healthStatus === 'Reorder Now' && (
-                    <button
-                      onClick={() => openPurchaseOrderModal(p)}
-                      className="ml-2 px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg text-[11px] font-bold hover:bg-blue-100 transition-colors shadow-sm"
-                    >
-                      Create PO
-                    </button>
-                  )}
+                  <button
+                    onClick={() => openPurchaseOrderModal(p)}
+                    className={`ml-2 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors shadow-sm ${
+                      p.metrics.healthStatus === 'Out of Stock' || p.metrics.healthStatus === 'Reorder Now'
+                        ? 'bg-red-600 border border-red-600 text-white hover:bg-red-700'
+                        : 'bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100'
+                    }`}
+                  >
+                    Create PO
+                  </button>
                 </td>
               </tr>
             ))}
