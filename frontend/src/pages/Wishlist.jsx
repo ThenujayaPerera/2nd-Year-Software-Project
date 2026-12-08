@@ -1,13 +1,16 @@
 import Layout from '../components/Layout';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Heart, ShoppingCart, Trash2, ArrowRight } from 'lucide-react';
-import { useCartStore, useWishlistStore } from '../store';
+import { useAuthStore, useCartStore, useWishlistStore } from '../store';
 import { useToast } from '../components/Toast';
 
 export default function Wishlist() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { wishlist, toggleWishlist } = useWishlistStore();
   const addToCart = useCartStore((state) => state.addToCart);
   const toast = useToast();
+
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   const handleRemove = (product) => {
     toggleWishlist(product);

@@ -270,15 +270,17 @@ export default function Navbar() {
                 )}
               </button>
 
-              {/* Cart & Wishlist - Always Visible with Mobile Optimized Hit Targets */}
-              <Link to="/wishlist" className="p-2 sm:p-2.5 text-slate-600 dark:text-slate-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-full transition-all relative" title="Saved Wishlist">
-                <Heart className={`w-5 h-5 sm:w-6 sm:h-6 ${wishlistCount > 0 ? 'text-red-500 fill-red-500/20' : ''}`} />
-                {wishlistCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 bg-red-500 text-white text-[9px] sm:text-[10px] font-bold rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center border-2 border-white dark:border-slate-900 shadow-sm">
-                    {wishlistCount}
-                  </span>
-                )}
-              </Link>
+              {/* Wishlist is account-only; the cart remains available to guests. */}
+              {isAuthenticated && (
+                <Link to="/wishlist" className="p-2 sm:p-2.5 text-slate-600 dark:text-slate-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-full transition-all relative" title="Saved Wishlist">
+                  <Heart className={`w-5 h-5 sm:w-6 sm:h-6 ${wishlistCount > 0 ? 'text-red-500 fill-red-500/20' : ''}`} />
+                  {wishlistCount > 0 && (
+                    <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 bg-red-500 text-white text-[9px] sm:text-[10px] font-bold rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center border-2 border-white dark:border-slate-900 shadow-sm">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </Link>
+              )}
 
               <Link to={isAuthenticated ? "/comparison" : "/login"} className="p-2 sm:p-2.5 text-slate-600 dark:text-slate-300 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-full transition-all relative" title="Compare Products">
                 <Scale className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -447,18 +449,20 @@ export default function Navbar() {
                 <span>All Products</span>
                 <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md">Browse</span>
               </Link>
-              <Link 
-                to="/wishlist" 
-                onClick={closeMobileMenu}
-                className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 transition-all flex items-center justify-between border border-slate-100 dark:border-slate-700/60"
-              >
-                <span className="flex items-center gap-1.5">
-                  <Heart className="w-3.5 h-3.5 text-red-500" /> Wishlist
-                </span>
-                {wishlistCount > 0 && (
-                  <span className="text-[10px] bg-red-100 dark:bg-red-900/60 text-red-700 dark:text-red-300 px-1.5 py-0.5 rounded-full">{wishlistCount}</span>
-                )}
-              </Link>
+              {isAuthenticated && (
+                <Link
+                  to="/wishlist"
+                  onClick={closeMobileMenu}
+                  className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 transition-all flex items-center justify-between border border-slate-100 dark:border-slate-700/60"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Heart className="w-3.5 h-3.5 text-red-500" /> Wishlist
+                  </span>
+                  {wishlistCount > 0 && (
+                    <span className="text-[10px] bg-red-100 dark:bg-red-900/60 text-red-700 dark:text-red-300 px-1.5 py-0.5 rounded-full">{wishlistCount}</span>
+                  )}
+                </Link>
+              )}
               <Link 
                 to={isAuthenticated ? "/comparison" : "/login"} 
                 onClick={closeMobileMenu}

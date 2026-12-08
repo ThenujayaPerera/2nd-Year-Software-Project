@@ -1,11 +1,12 @@
 import { ShoppingCart, Eye, Star, Heart, CheckSquare2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from './Toast';
-import { useComparisonStore, useWishlistStore } from '../store';
+import { useAuthStore, useComparisonStore, useWishlistStore } from '../store';
 
 export default function ProductCard({ product, onAddToCart, onViewDetails }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { addToComparison, removeFromComparison, isInComparison } = useComparisonStore();
   const { toggleWishlist, isInWishlist } = useWishlistStore();
   const inComparison = isInComparison(product.id);
@@ -66,17 +67,19 @@ export default function ProductCard({ product, onAddToCart, onViewDetails }) {
         >
           <CheckSquare2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>
-        <button 
-          onClick={handleToggleWishlist}
-          className={`p-1.5 sm:p-2 rounded-full backdrop-blur-md shadow-sm transition-all active:scale-90 ${
-            inWishlist
-              ? 'bg-red-50 dark:bg-red-950/60 text-red-500 scale-105 shadow-md shadow-red-500/20'
-              : 'bg-white/90 dark:bg-slate-800/90 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-500 text-slate-600 dark:text-slate-300'
-          }`}
-          title={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-        >
-          <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform ${inWishlist ? 'fill-red-500 text-red-500' : ''}`} />
-        </button>
+        {isAuthenticated && (
+          <button
+            onClick={handleToggleWishlist}
+            className={`p-1.5 sm:p-2 rounded-full backdrop-blur-md shadow-sm transition-all active:scale-90 ${
+              inWishlist
+                ? 'bg-red-50 dark:bg-red-950/60 text-red-500 scale-105 shadow-md shadow-red-500/20'
+                : 'bg-white/90 dark:bg-slate-800/90 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-500 text-slate-600 dark:text-slate-300'
+            }`}
+            title={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+          >
+            <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform ${inWishlist ? 'fill-red-500 text-red-500' : ''}`} />
+          </button>
+        )}
       </div>
 
       {/* Image Container */}

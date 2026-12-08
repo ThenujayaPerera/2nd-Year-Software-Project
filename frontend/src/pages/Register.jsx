@@ -112,7 +112,15 @@ export default function Register() {
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
-    if (name === 'district') {
+    if (name === 'phone') {
+      setFormData((prev) => ({
+        ...prev,
+        phone: normalizeSriLankanMobile(value).slice(0, 9),
+      }));
+      if (errors.phone) {
+        setErrors((prev) => ({ ...prev, phone: '' }));
+      }
+    } else if (name === 'district') {
       const match = DISTRICT_TO_PROVINCE[value.trim().toLowerCase()];
       setFormData((prev) => ({
         ...prev,
@@ -459,6 +467,7 @@ export default function Register() {
                         value={formData.phone}
                         onChange={handleChange}
                         placeholder="76 989 0079"
+                        inputMode="numeric"
                         className="w-full pl-16 pr-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none bg-slate-50 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 font-mono"
                       />
                     </div>

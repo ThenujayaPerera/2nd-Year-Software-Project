@@ -1,6 +1,29 @@
 import { create } from 'zustand';
 import { authAPI } from './services/api';
 
+const getWishlistStorageKey = (user) => {
+  const email = user?.email?.trim().toLowerCase();
+  return email ? `wishlist:${email}` : null;
+};
+
+const loadWishlist = (user, migrateLegacy = false) => {
+  const storageKey = getWishlistStorageKey(user);
+  if (!storageKey) return [];
+
+  let stored = localStorage.getItem(storageKey);
+  if (stored === null && migrateLegacy) {
+    stored = localStorage.getItem('wishlist');
+    if (stored !== null) {
+      localStorage.setItem(storageKey, stored);
+      localStorage.removeItem('wishlist');
+    }
+  }
+  if (stored === null) return [];
+
+  const wishlist = JSON.parse(stored);
+  return Array.isArray(wishlist) ? wishlist : [];
+};
+
 // Cart Store
 export const useCartStore = create((set) => ({
   cart: JSON.parse(localStorage.getItem('cart')) || [],
@@ -81,13 +104,11 @@ export const useAuthStore = create((set) => ({
   user: JSON.parse(localStorage.getItem('user')) || null,
   isAuthenticated: !!localStorage.getItem('user'),
 
-  login: (userData) => set(() => {
+  login: (userData) => {
     localStorage.setItem('user', JSON.stringify(userData));
-    return { 
-      user: userData,
-      isAuthenticated: true 
-    };
-  }),
+    set({ user: userData, isAuthenticated: true });
+    useWishlistStore.getState().loadForUser(userData);
+  },
 
   logout: () => {
     const token = localStorage.getItem('token');
@@ -98,19 +119,19 @@ export const useAuthStore = create((set) => ({
     }
     localStorage.removeItem('user');
     localStorage.removeItem('token');
-    return set(() => ({
+    localStorage.removeItem('wishlist');
+    set(() => ({
       user: null,
-      isAuthenticated: false 
+      isAuthenticated: false
     }));
+    useWishlistStore.getState().hideForLogout();
   },
 
-  setUser: (userData) => set(() => {
+  setUser: (userData) => {
     localStorage.setItem('user', JSON.stringify(userData));
-    return { 
-      user: userData,
-      isAuthenticated: true 
-    };
-  }),
+    set({ user: userData, isAuthenticated: true });
+    useWishlistStore.getState().loadForUser(userData);
+  },
 }));
 
 // Filter Store
@@ -191,27 +212,40 @@ export const useComparisonStore = create((set, get) => ({
 }));
 
 // Wishlist Store
-export const useWishlistStore = create((set, get) => ({
-  wishlist: JSON.parse(localStorage.getItem('wishlist')) || [],
+const initialWishlistUser = useAuthStore.getState().user;
+const initialWishlist = loadWishlist(initialWishlistUser, !!initialWishlistUser);
+localStorage.removeItem('wishlist');
 
-  toggleWishlist: (product) => set((state) => {
-    const exists = state.wishlist.some((item) => item.id === product.id);
-    let updated;
-    if (exists) {
-      updated = state.wishlist.filter((item) => item.id !== product.id);
-    } else {
-      updated = [...state.wishlist, product];
-    }
-    localStorage.setItem('wishlist', JSON.stringify(updated));
-    return { wishlist: updated };
-  }),
+export const useWishlistStore = create((set, get) => ({
+  wishlist: initialWishlist,
+
+  loadForUser: (user) => set({ wishlist: loadWishlist(user) }),
+
+  hideForLogout: () => set({ wishlist: [] }),
+
+  toggleWishlist: (product) => {
+    const storageKey = getWishlistStorageKey(useAuthStore.getState().user);
+    if (!storageKey) return;
+    return set((state) => {
+      const exists = state.wishlist.some((item) => item.id === product.id);
+      let updated;
+      if (exists) {
+        updated = state.wishlist.filter((item) => item.id !== product.id);
+      } else {
+        updated = [...state.wishlist, product];
+      }
+      localStorage.setItem(storageKey, JSON.stringify(updated));
+      return { wishlist: updated };
+    });
+  },
 
   isInWishlist: (productId) => {
     return get().wishlist.some((item) => item.id === productId);
   },
 
   clearWishlist: () => set(() => {
-    localStorage.removeItem('wishlist');
+    const storageKey = getWishlistStorageKey(useAuthStore.getState().user);
+    if (storageKey) localStorage.removeItem(storageKey);
     return { wishlist: [] };
   }),
 }));

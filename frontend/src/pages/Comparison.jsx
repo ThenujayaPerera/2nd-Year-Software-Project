@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { 
   X, ShoppingCart, ArrowLeft, Star, Shield, 
   Sparkles, CheckCircle2, AlertCircle, Scale,
   Layers, Info
 } from 'lucide-react';
 import Layout from '../components/Layout';
-import { useComparisonStore, useCartStore } from '../store';
+import { useAuthStore, useComparisonStore, useCartStore } from '../store';
 import { comparisonAPI } from '../services/api';
 
 // Helper to extract cleanly structured key feature bullet points from product description
@@ -57,11 +57,14 @@ const productRatingSummary = (product) => {
 };
 
 export default function Comparison() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { comparison, removeFromComparison, clearComparison } = useComparisonStore();
   const { addToCart } = useCartStore();
 
   const [aiAnalyzing, setAiAnalyzing] = useState(false);
   const [aiReport, setAiReport] = useState(null);
+
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   // Helper to generate AI comparison analysis
   const handleGenerateAiComparison = async () => {
