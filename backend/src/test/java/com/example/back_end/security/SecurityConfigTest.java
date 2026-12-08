@@ -63,6 +63,11 @@ class SecurityConfigTest {
             ResponseEntity<Void> adminResource() {
                 return ResponseEntity.ok().build();
             }
+
+            @GetMapping("/api/purchase-orders/test")
+            ResponseEntity<Void> purchaseOrderResource() {
+                return ResponseEntity.ok().build();
+            }
         }
     }
 
@@ -93,6 +98,22 @@ class SecurityConfigTest {
 
         mockMvc.perform(get("/api/admin/test")
                         .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void purchaseOrdersRequireAdministratorRole() throws Exception {
+        mockMvc.perform(get("/api/purchase-orders/test"))
+                .andExpect(status().isUnauthorized());
+
+        String customerToken = tokenService.createToken(1L, "user@example.com", "USER", false);
+        mockMvc.perform(get("/api/purchase-orders/test")
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isForbidden());
+
+        String adminToken = tokenService.createToken(1L, "admin@example.com", "ADMIN", true);
+        mockMvc.perform(get("/api/purchase-orders/test")
+                        .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk());
     }
 

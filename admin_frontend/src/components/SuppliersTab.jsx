@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Truck, Search, Plus, Pencil, Trash2, X, Building2, Phone, Mail, Package } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
-import { fetchWithAdminAuth as fetch } from '../config/adminFetch';
+import { fetchWithAdminAuth as fetch, fetchAdminJson, getAdminRequestErrorMessage } from '../config/adminFetch';
 
 export default function SuppliersTab() {
   const [suppliers, setSuppliers] = useState([]);
@@ -19,25 +19,48 @@ export default function SuppliersTab() {
   });
   const [isSaving, setIsSaving] = useState(false);
   const [alertMsg, setAlertMsg] = useState(null);
+  const [pageError, setPageError] = useState(null);
 
-  useEffect(() => {
-    fetchSuppliers();
-  }, []);
-
-  const fetchSuppliers = async () => {
-    setLoading(true);
+  const fetchSuppliers = React.useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/suppliers`);
       if (res.ok) {
         const data = await res.json();
         setSuppliers(data);
+        setPageError(null);
+      } else {
+        setPageError(getAdminRequestErrorMessage(res, 'load suppliers'));
       }
     } catch (e) {
-      console.error(e);
+      console.error('Unable to load suppliers.', e);
+      setPageError('Could not connect to the server. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchAdminJson(`${API_BASE_URL}/suppliers`, 'load suppliers')
+      .then((data) => {
+        if (active) {
+          setSuppliers(data);
+          setPageError(null);
+        }
+      })
+      .catch((error) => {
+        console.error('Unable to load suppliers.', error);
+        if (active) {
+          setPageError(error.message || 'Could not connect to the server. Check your connection and try again.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredSuppliers = suppliers.filter(s => 
     s.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -81,12 +104,14 @@ export default function SuppliersTab() {
       });
       if (res.ok) {
         setShowModal(false);
-        fetchSuppliers();
+        setLoading(true);
+        await fetchSuppliers();
       } else {
-        setAlertMsg('Failed to save supplier details.');
+        setAlertMsg(getAdminRequestErrorMessage(res, 'save supplier details'));
       }
     } catch (e) {
-      setAlertMsg('Server connection error.');
+      console.error('Unable to save supplier details.', e);
+      setAlertMsg('Could not connect to the server. Check your connection and try again.');
     } finally {
       setIsSaving(false);
     }
@@ -97,10 +122,14 @@ export default function SuppliersTab() {
     try {
       const res = await fetch(`${API_BASE_URL}/suppliers/${id}`, { method: 'DELETE' });
       if (res.ok) {
-        fetchSuppliers();
+        setLoading(true);
+        await fetchSuppliers();
+      } else {
+        setPageError(getAdminRequestErrorMessage(res, 'delete supplier'));
       }
     } catch (e) {
-      console.error(e);
+      console.error('Unable to delete supplier.', e);
+      setPageError('Could not connect to the server. Check your connection and try again.');
     }
   };
 
@@ -113,11 +142,26 @@ export default function SuppliersTab() {
         </div>
         <button 
           onClick={() => handleOpenModal()}
-          className="hidden md:flex px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs items-center gap-2 shadow-md shadow-blue-500/20 transition-all active:scale-95"
+          className="flex w-full sm:w-auto justify-center px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs items-center gap-2 shadow-md shadow-blue-500/20 transition-all active:scale-95"
         >
           <Plus className="w-4 h-4" /> Add New Supplier
         </button>
       </div>
+
+      {pageError && (
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-100">
+          <span>{pageError}</span>
+          <button
+            onClick={() => {
+              setLoading(true);
+              fetchSuppliers();
+            }}
+            className="font-bold underline self-start sm:self-auto"
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       <div className="relative w-full max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -178,7 +222,7 @@ export default function SuppliersTab() {
             </div>
           ))}
 
-          {filteredSuppliers.length === 0 && (
+          {filteredSuppliers.length === 0 && !pageError && (
             <div className="col-span-full py-12 text-center border-2 border-dashed border-slate-100 rounded-2xl">
               <Truck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
               <p className="text-sm font-bold text-slate-500">No suppliers found.</p>

@@ -21,3 +21,27 @@ export function fetchWithAdminAuth(input, init = {}) {
 
   return window.fetch(input, { ...init, headers });
 }
+
+export function getAdminRequestErrorMessage(response, action) {
+  if (response.status === 401) {
+    return 'Your administrator session is invalid or expired. Sign out and sign in again.';
+  }
+  if (response.status === 403) {
+    return 'Your administrator account does not have permission to perform this action.';
+  }
+  if (response.status === 400) {
+    return `Please check the information and try again. Could not ${action}.`;
+  }
+  if (response.status === 404) {
+    return `The requested record was not found. Could not ${action}.`;
+  }
+  return `Could not ${action} (HTTP ${response.status}). Please try again.`;
+}
+
+export async function fetchAdminJson(input, action) {
+  const response = await fetchWithAdminAuth(input);
+  if (!response.ok) {
+    throw new Error(getAdminRequestErrorMessage(response, action));
+  }
+  return response.json();
+}

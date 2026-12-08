@@ -65,7 +65,7 @@ public class SecurityConfig {
                         "/api/shop/details", "/api/home/slides", "/api/home/showroom").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/ai/ask", "/api/products/ai-compare").permitAll()
                 .requestMatchers("/api/admin/admins", "/api/admin/admins/**").hasRole("SUPER_ADMIN")
-                .requestMatchers("/api/admin/**", "/api/suppliers/**")
+                .requestMatchers("/api/admin/**", "/api/suppliers/**", "/api/purchase-orders/**")
                     .hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/users").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/users").hasAnyRole("ADMIN", "SUPER_ADMIN")

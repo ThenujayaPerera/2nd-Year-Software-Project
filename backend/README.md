@@ -253,6 +253,37 @@ Response: 200 OK
 }
 ```
 
+### Inventory Procurement
+
+These endpoints require an authenticated `ADMIN` or `SUPER_ADMIN` bearer token.
+
+#### List Purchase Orders
+```
+GET /api/purchase-orders
+```
+
+#### Create a Draft Purchase Order
+```
+POST /api/purchase-orders
+Content-Type: application/json
+
+{
+  "supplierId": 1,
+  "productId": 2,
+  "quantity": 10,
+  "unitCost": 1250.00
+}
+```
+
+New purchase orders have `DRAFT` status and do not change product stock.
+
+#### Receive a Purchase Order
+```
+PATCH /api/purchase-orders/{id}/receive
+```
+
+Receiving a draft adds its quantity to product stock and changes its status to `RECEIVED`. Repeating the request does not add stock again.
+
 ### Error Responses
 
 #### 404 Not Found

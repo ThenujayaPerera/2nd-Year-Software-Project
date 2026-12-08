@@ -1,14 +1,87 @@
-import React, { useState, useMemo } from 'react';
-import { Search, Filter, AlertTriangle, TrendingDown, TrendingUp, PackageOpen, Download, X } from 'lucide-react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { Search, Filter, AlertTriangle, TrendingDown, TrendingUp, PackageOpen, Download, X, ClipboardList } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
-import { fetchWithAdminAuth as fetch } from '../config/adminFetch';
+import { fetchWithAdminAuth as fetch, fetchAdminJson, getAdminRequestErrorMessage } from '../config/adminFetch';
 
 export default function StockManagementTab({ products, onUpdateStock }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [stockModalProduct, setStockModalProduct] = useState(null);
+  const [purchaseOrderProduct, setPurchaseOrderProduct] = useState(null);
+  const [purchaseOrders, setPurchaseOrders] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [supplierId, setSupplierId] = useState('');
+  const [purchaseQuantity, setPurchaseQuantity] = useState('1');
+  const [unitCost, setUnitCost] = useState('');
+  const [isLoadingPurchaseOrders, setIsLoadingPurchaseOrders] = useState(true);
+  const [isLoadingSuppliers, setIsLoadingSuppliers] = useState(true);
+  const [isCreatingPurchaseOrder, setIsCreatingPurchaseOrder] = useState(false);
+  const [receivingPurchaseOrderId, setReceivingPurchaseOrderId] = useState(null);
+  const [purchaseOrderError, setPurchaseOrderError] = useState(null);
+  const [supplierLoadError, setSupplierLoadError] = useState(null);
+  const [purchaseOrderNotice, setPurchaseOrderNotice] = useState(null);
   const [newStockValue, setNewStockValue] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
+
+  const loadPurchaseOrders = useCallback(async () => {
+    try {
+      setPurchaseOrders(await fetchAdminJson(`${API_BASE_URL}/purchase-orders`, 'load purchase orders'));
+      setPurchaseOrderError(null);
+    } catch (error) {
+      console.error('Unable to load purchase orders.', error);
+      setPurchaseOrderError(error.message || 'Could not connect to the server.');
+    } finally {
+      setIsLoadingPurchaseOrders(false);
+    }
+  }, []);
+
+  const loadSuppliers = useCallback(async () => {
+    setIsLoadingSuppliers(true);
+    try {
+      setSuppliers(await fetchAdminJson(`${API_BASE_URL}/suppliers`, 'load suppliers'));
+      setSupplierLoadError(null);
+    } catch (error) {
+      console.error('Unable to load suppliers for purchase orders.', error);
+      setSupplierLoadError(error.message || 'Could not connect to the server.');
+    } finally {
+      setIsLoadingSuppliers(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchAdminJson(`${API_BASE_URL}/purchase-orders`, 'load purchase orders')
+      .then((data) => {
+        if (active) {
+          setPurchaseOrders(data);
+          setPurchaseOrderError(null);
+        }
+      })
+      .catch((error) => {
+        console.error('Unable to load purchase orders.', error);
+        if (active) setPurchaseOrderError(error.message || 'Could not connect to the server.');
+      })
+      .finally(() => {
+        if (active) setIsLoadingPurchaseOrders(false);
+      });
+    fetchAdminJson(`${API_BASE_URL}/suppliers`, 'load suppliers')
+      .then((data) => {
+        if (active) {
+          setSuppliers(data);
+          setSupplierLoadError(null);
+        }
+      })
+      .catch((error) => {
+        console.error('Unable to load suppliers for purchase orders.', error);
+        if (active) setSupplierLoadError(error.message || 'Could not connect to the server.');
+      })
+      .finally(() => {
+        if (active) setIsLoadingSuppliers(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Pseudo-random number generator to create stable mock data based on product ID
   const generateHash = (str) => {
@@ -92,6 +165,71 @@ export default function StockManagementTab({ products, onUpdateStock }) {
     setNewStockValue(product.stock?.toString() || '0');
   };
 
+  const openPurchaseOrderModal = (product) => {
+    setPurchaseOrderProduct(product);
+    setSupplierId('');
+    setPurchaseQuantity('1');
+    setUnitCost('');
+    setPurchaseOrderError(null);
+    setPurchaseOrderNotice(null);
+  };
+
+  const submitPurchaseOrder = async (event) => {
+    event.preventDefault();
+    if (!purchaseOrderProduct || !supplierId) return;
+
+    setIsCreatingPurchaseOrder(true);
+    setPurchaseOrderError(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/purchase-orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          supplierId: Number(supplierId),
+          productId: purchaseOrderProduct.id,
+          quantity: Number(purchaseQuantity),
+          unitCost: Number(unitCost)
+        })
+      });
+      if (!response.ok) {
+        setPurchaseOrderError(getAdminRequestErrorMessage(response, 'create purchase order'));
+        return;
+      }
+      setPurchaseOrderProduct(null);
+      setPurchaseOrderNotice('Purchase order saved as a draft. Stock will increase only after it is marked received.');
+      setIsLoadingPurchaseOrders(true);
+      await loadPurchaseOrders();
+    } catch (error) {
+      console.error('Unable to create purchase order.', error);
+      setPurchaseOrderError('Could not connect to the server. Check your connection and try again.');
+    } finally {
+      setIsCreatingPurchaseOrder(false);
+    }
+  };
+
+  const receivePurchaseOrder = async (purchaseOrderId) => {
+    setReceivingPurchaseOrderId(purchaseOrderId);
+    setPurchaseOrderError(null);
+    setPurchaseOrderNotice(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/purchase-orders/${purchaseOrderId}/receive`, {
+        method: 'PATCH'
+      });
+      if (!response.ok) {
+        setPurchaseOrderError(getAdminRequestErrorMessage(response, 'mark purchase order received'));
+        return;
+      }
+      setIsLoadingPurchaseOrders(true);
+      await Promise.all([loadPurchaseOrders(), onUpdateStock()]);
+      setPurchaseOrderNotice('Purchase order marked received and product stock updated.');
+    } catch (error) {
+      console.error('Unable to receive purchase order.', error);
+      setPurchaseOrderError('Could not connect to the server. Check your connection and try again.');
+    } finally {
+      setReceivingPurchaseOrderId(null);
+    }
+  };
+
   const submitStockUpdate = async (e) => {
     e.preventDefault();
     if (!stockModalProduct) return;
@@ -116,6 +254,7 @@ export default function StockManagementTab({ products, onUpdateStock }) {
         alert("Failed to update stock.");
       }
     } catch (e) {
+      console.error('Unable to update product stock.', e);
       alert("Server error.");
     } finally {
       setIsUpdating(false);
@@ -198,7 +337,7 @@ export default function StockManagementTab({ products, onUpdateStock }) {
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Runout Projection</th>
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Reorder Status</th>
               <th className="px-4 py-3 font-bold uppercase tracking-wider">Inventory Value</th>
-              <th className="px-4 py-3 font-bold uppercase tracking-wider text-right hidden md:table-cell">Actions</th>
+              <th className="px-4 py-3 font-bold uppercase tracking-wider text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white">
@@ -256,7 +395,7 @@ export default function StockManagementTab({ products, onUpdateStock }) {
                     Margin: {p.metrics.margin}%
                   </div>
                 </td>
-                <td className="px-4 py-3 text-right hidden md:table-cell">
+                <td className="px-4 py-3 text-right">
                   <button 
                     onClick={() => handleManualRestock(p)}
                     className="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-[11px] font-bold hover:bg-slate-50 transition-colors shadow-sm"
@@ -264,7 +403,10 @@ export default function StockManagementTab({ products, onUpdateStock }) {
                     Adjust Stock
                   </button>
                   {p.metrics.healthStatus === 'Reorder Now' && (
-                    <button className="ml-2 px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg text-[11px] font-bold hover:bg-blue-100 transition-colors shadow-sm">
+                    <button
+                      onClick={() => openPurchaseOrderModal(p)}
+                      className="ml-2 px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg text-[11px] font-bold hover:bg-blue-100 transition-colors shadow-sm"
+                    >
                       Create PO
                     </button>
                   )}
@@ -281,6 +423,74 @@ export default function StockManagementTab({ products, onUpdateStock }) {
           </tbody>
         </table>
       </div>
+
+      <section className="rounded-2xl border border-slate-100 overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-3 bg-slate-50 border-b border-slate-100">
+          <ClipboardList className="w-4 h-4 text-slate-500" />
+          <h4 className="font-bold text-slate-800 text-sm">Purchase Orders</h4>
+        </div>
+        {purchaseOrderError && (
+          <div role="alert" className="m-4 p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-100">
+            {purchaseOrderError}
+          </div>
+        )}
+        {purchaseOrderNotice && (
+          <div role="status" className="m-4 p-3 bg-emerald-50 text-emerald-700 text-sm rounded-xl border border-emerald-100">
+            {purchaseOrderNotice}
+          </div>
+        )}
+        {isLoadingPurchaseOrders ? (
+          <p className="p-5 text-sm text-slate-500">Loading purchase orders...</p>
+        ) : purchaseOrders.length === 0 ? (
+          <p className="p-5 text-sm text-slate-500">No purchase orders created yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[700px]">
+              <thead className="text-slate-500 uppercase tracking-wider">
+                <tr>
+                  <th className="px-4 py-3">Product</th>
+                  <th className="px-4 py-3">Supplier</th>
+                  <th className="px-4 py-3">Qty</th>
+                  <th className="px-4 py-3">Total</th>
+                  <th className="px-4 py-3">Created</th>
+                  <th className="px-4 py-3">Status / Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {purchaseOrders.map((purchaseOrder) => (
+                  <tr key={purchaseOrder.id}>
+                    <td className="px-4 py-3 font-semibold text-slate-800">{purchaseOrder.productName}</td>
+                    <td className="px-4 py-3 text-slate-600">{purchaseOrder.supplierName}</td>
+                    <td className="px-4 py-3 text-slate-600">{purchaseOrder.quantity}</td>
+                    <td className="px-4 py-3 text-slate-600">
+                      LKR {Number(purchaseOrder.totalCost).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="px-4 py-3 text-slate-500">
+                      {new Date(purchaseOrder.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      {purchaseOrder.status === 'RECEIVED' ? (
+                        <span className="font-bold text-emerald-700">Received</span>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-amber-700">Draft</span>
+                          <button
+                            onClick={() => receivePurchaseOrder(purchaseOrder.id)}
+                            disabled={receivingPurchaseOrderId === purchaseOrder.id}
+                            className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            {receivingPurchaseOrderId === purchaseOrder.id ? 'Updating...' : 'Mark received'}
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
       
       {/* Update Stock Modal */}
       {stockModalProduct && (
@@ -327,6 +537,108 @@ export default function StockManagementTab({ products, onUpdateStock }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {purchaseOrderProduct && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-bold text-slate-900">Create Draft Purchase Order</h3>
+              <button onClick={() => setPurchaseOrderProduct(null)} className="text-slate-400 hover:text-slate-600" aria-label="Close">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {(purchaseOrderError || supplierLoadError) && (
+              <div role="alert" className="p-3 bg-red-50 text-red-700 text-xs rounded-xl mb-4 font-bold border border-red-100">
+                {purchaseOrderError || supplierLoadError}
+              </div>
+            )}
+
+            {isLoadingSuppliers ? (
+              <p className="text-sm text-slate-500 py-4">Loading suppliers...</p>
+            ) : supplierLoadError ? (
+              <button
+                type="button"
+                onClick={loadSuppliers}
+                className="text-sm font-bold text-blue-700 underline py-4"
+              >
+                Retry loading suppliers
+              </button>
+            ) : suppliers.length === 0 ? (
+              <div className="p-3 bg-amber-50 text-amber-800 text-sm rounded-xl border border-amber-100">
+                Add a supplier in Supplier Management before creating a purchase order.
+              </div>
+            ) : (
+              <form onSubmit={submitPurchaseOrder} className="space-y-4">
+                <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                  <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">Product</p>
+                  <p className="font-semibold text-slate-900 text-sm">{purchaseOrderProduct.name}</p>
+                </div>
+                <div>
+                  <label htmlFor="po-supplier" className="block text-xs font-bold text-slate-700 mb-1.5">Supplier</label>
+                  <select
+                    id="po-supplier"
+                    value={supplierId}
+                    onChange={(event) => setSupplierId(event.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-sm"
+                  >
+                    <option value="">Select a supplier</option>
+                    {suppliers.map((supplier) => (
+                      <option key={supplier.id} value={supplier.id}>{supplier.company} — {supplier.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="po-quantity" className="block text-xs font-bold text-slate-700 mb-1.5">Quantity</label>
+                    <input
+                      id="po-quantity"
+                      type="number"
+                      min="1"
+                      step="1"
+                      required
+                      value={purchaseQuantity}
+                      onChange={(event) => setPurchaseQuantity(event.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="po-unit-cost" className="block text-xs font-bold text-slate-700 mb-1.5">Unit Cost (LKR)</label>
+                    <input
+                      id="po-unit-cost"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                      value={unitCost}
+                      onChange={(event) => setUnitCost(event.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-slate-500">This draft will not change stock. Stock updates when you mark it received.</p>
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setPurchaseOrderProduct(null)}
+                    className="flex-1 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl font-bold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isCreatingPurchaseOrder}
+                    className="flex-1 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {isCreatingPurchaseOrder ? 'Saving...' : 'Save draft PO'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
