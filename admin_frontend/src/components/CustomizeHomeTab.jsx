@@ -3,6 +3,42 @@ import { Pencil, Trash2, Plus, Save, X, Image as ImageIcon } from 'lucide-react'
 import { API_BASE_URL } from '../config/api';
 import { fetchWithAdminAuth as fetch } from '../config/adminFetch';
 
+const STOREFRONT_URL = (
+  import.meta.env.VITE_STOREFRONT_URL
+  || (import.meta.env.DEV
+    ? 'http://localhost:5173'
+    : 'https://2nd-year-software-project.vercel.app')
+).replace(/\/+$/, '');
+
+function getImageUrl(image) {
+  if (typeof image !== 'string' || !image.trim()) return '';
+
+  try {
+    return new URL(image.trim(), `${STOREFRONT_URL}/`).href;
+  } catch {
+    return '';
+  }
+}
+
+function ImagePreview({ image, alt, className }) {
+  const [hasError, setHasError] = useState(false);
+  const src = getImageUrl(image);
+
+  if (!src || hasError) {
+    return (
+      <div
+        className={`${className} flex items-center justify-center bg-slate-100 text-slate-400`}
+        role="img"
+        aria-label={`${alt} image unavailable`}
+      >
+        <ImageIcon className="w-8 h-8" />
+      </div>
+    );
+  }
+
+  return <img src={src} alt={alt} className={className} onError={() => setHasError(true)} />;
+}
+
 export default function CustomizeHomeTab() {
   const [heroSlides, setHeroSlides] = useState([]);
   const [showroomPhotos, setShowroomPhotos] = useState([]);
@@ -152,10 +188,9 @@ export default function CustomizeHomeTab() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {heroSlides.map(slide => {
-            const displayUrl = slide.image.startsWith('/') ? `http://localhost:5173${slide.image}` : slide.image;
             return (
               <div key={slide.id} className="border border-slate-200 rounded-2xl overflow-hidden relative group">
-                <img src={displayUrl} alt={slide.title} className="w-full h-32 object-cover" />
+                <ImagePreview key={slide.image} image={slide.image} alt={slide.title} className="w-full h-32 object-cover" />
                 <div className="p-4 bg-white">
                   <h5 className="font-bold text-sm text-slate-900 line-clamp-1">{slide.title}</h5>
                   <p className="text-xs text-slate-500 line-clamp-1">{slide.subtitle}</p>
@@ -225,10 +260,9 @@ export default function CustomizeHomeTab() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {showroomPhotos.map(photo => {
-            const displayUrl = photo.image.startsWith('/') ? `http://localhost:5173${photo.image}` : photo.image;
             return (
               <div key={photo.id} className="border border-slate-200 rounded-2xl overflow-hidden relative group">
-                <img src={displayUrl} alt={photo.title} className="w-full h-40 object-cover" />
+                <ImagePreview key={photo.image} image={photo.image} alt={photo.title} className="w-full h-40 object-cover" />
                 <div className="p-4 bg-white space-y-1">
                   <span className={`text-[10px] font-bold ${photo.tagColor}`}>{photo.tag}</span>
                   <h5 className="font-bold text-sm text-slate-900 line-clamp-1">{photo.title}</h5>
